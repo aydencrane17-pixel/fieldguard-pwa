@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fieldguard-v2';
+const CACHE_NAME = 'fieldguard-v3';
 const ASSETS = [
   './index.html',
   './manifest.json'
