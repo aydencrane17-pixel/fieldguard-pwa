@@ -1318,7 +1318,7 @@ function renderLog() {
 
     // Rate row
     const rateRow = el("div",{style:s({display:"flex",gap:8,marginBottom:10})});
-    const rateInp = inputEl(f.rateApplied,"Rate applied","number=>",v=>state.logForm.rateApplied=v,"number",{flex:1});
+    const rateInp = inputEl(f.rateApplied,"Rate applied",v=>state.logForm.rateApplied=v,"number",{flex:1});
     rateRow.style.display = "flex";
     const unitSel = el("select",{style:s({padding:"10px 10px",borderRadius:7,border:`1.5px solid ${C.grayLt}`,
       fontSize:13,background:C.white,color:C.ink,cursor:"pointer"})});
