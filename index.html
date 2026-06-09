@@ -31,123 +31,392 @@
 //  BUILT-IN DATABASE
 // ═══════════════════════════════════════════════════════════════════
 const PESTS = [
-  // ── WEEDS ──
+  // ══════════════════════════════
+  //  WEEDS — BROADLEAF
+  // ══════════════════════════════
   {
     id:"dandelion", commonName:"Dandelion", scientificName:"Taraxacum officinale",
-    type:"weed", keywords:["dandelion","yellow flower","broadleaf","lawn weed","puffball"],
+    aliases:["taraxacum","lion's tooth","blowball","puffball weed"],
+    type:"weed", keywords:["dandelion","taraxacum","yellow flower","broadleaf","lawn weed","puffball","officinale","lions tooth"],
     harmLevel:"Low", description:"Common broadleaf perennial weed with bright yellow flowers and distinctive puffball seed heads. Taproot makes it difficult to pull. Found in lawns, gardens, and disturbed areas.",
     harmNotes:"Competes with turfgrass but not aggressive. Taproots can loosen compacted soil.",
     treatments:["roundup","speedzone","trimec","weedbeater","tenacity"]
   },
   {
+    id:"chickweed", commonName:"Common Chickweed", scientificName:"Stellaria media",
+    aliases:["stellaria","chickenweed","starweed","winterweed"],
+    type:"weed", keywords:["chickweed","stellaria","media","small white flowers","mat forming","cool season","winter annual","starweed"],
+    harmLevel:"Low", description:"Cool-season annual weed forming dense mats with small star-shaped white flowers. Thrives in moist, shaded areas. Germinates in fall and winter.",
+    harmNotes:"Competes with cool-season turf and ornamentals. Indicator of fertile, moist soil.",
+    treatments:["speedzone","trimec","weedbeater","roundup","celsius"]
+  },
+  {
+    id:"bindweed", commonName:"Field Bindweed", scientificName:"Convolvulus arvensis",
+    aliases:["convolvulus","creeping jenny","wild morning glory","possession vine"],
+    type:"weed", keywords:["bindweed","convolvulus","arvensis","morning glory","vining weed","white flower","creeping vine","field bindweed"],
+    harmLevel:"Very High", description:"Perennial vining weed with white to pink trumpet-shaped flowers. Deep root system can extend 20+ feet. Twines around and smothers other plants.",
+    harmNotes:"One of the most difficult weeds to control. Extensive root system regrows from fragments.",
+    treatments:["roundup","tordon","milestone","weedbeater","trimec"]
+  },
+  {
+    id:"poison-ivy", commonName:"Poison Ivy", scientificName:"Toxicodendron radicans",
+    aliases:["toxicodendron","rhus radicans","ivy","three-leaf ivy"],
+    type:"weed", keywords:["poison ivy","toxicodendron","radicans","three leaves","urushiol","itchy","rash","leaves of three","rhus"],
+    harmLevel:"Very High", description:"Woody vine or shrub with distinctive 3-leaflet compound leaves. Produces urushiol oil causing severe allergic dermatitis in most people. Found in wooded edges and disturbed areas.",
+    harmNotes:"Hazardous to humans. Wear full PPE including gloves and eye protection before any contact.",
+    treatments:["roundup","brush-b-gon","crossbow","tordon","garlon"]
+  },
+  {
+    id:"clover", commonName:"White Clover", scientificName:"Trifolium repens",
+    aliases:["trifolium","dutch clover","ladino clover"],
+    type:"weed", keywords:["clover","trifolium","repens","white clover","dutch clover","three leaf","lawn clover","white flower"],
+    harmLevel:"Low", description:"Perennial broadleaf weed with distinctive three-part leaves and small white ball-shaped flowers. Spreads by stolons and seed. Fixes nitrogen in soil. Common in lawns and meadows.",
+    harmNotes:"Generally low harm; actually improves soil nitrogen. Can dominate thin turf.",
+    treatments:["speedzone","trimec","weedbeater","celsius","roundup"]
+  },
+  {
+    id:"plantain", commonName:"Broadleaf Plantain", scientificName:"Plantago major",
+    aliases:["plantago","common plantain","doorstep weed","waybread"],
+    type:"weed", keywords:["plantain","plantago","major","broadleaf plantain","ribwort","dooryard weed","oval leaves","parallel veins"],
+    harmLevel:"Low", description:"Perennial broadleaf weed with broad oval leaves and prominent parallel veins. Produces tall narrow seed spikes. Extremely tolerant of foot traffic and compacted soil.",
+    harmNotes:"Indicator of compacted soil. Competes with turf but not highly aggressive.",
+    treatments:["speedzone","trimec","roundup","weedbeater","celsius"]
+  },
+  {
+    id:"thistle", commonName:"Canada Thistle", scientificName:"Cirsium arvense",
+    aliases:["cirsium","creeping thistle","field thistle","californian thistle"],
+    type:"weed", keywords:["thistle","cirsium","arvense","canada thistle","spiny","purple flower","prickly","creeping thistle"],
+    harmLevel:"High", description:"Aggressive perennial weed with spiny leaves and purple flowers. Spreads by creeping horizontal roots and windborne seed. Listed as a noxious weed in most U.S. states.",
+    harmNotes:"Extremely persistent. Root fragments left in soil regenerate new plants. Crowds out crops and desirable plants.",
+    treatments:["roundup","milestone","tordon","crossbow","trimec"]
+  },
+  {
+    id:"lambsquarters", commonName:"Common Lambsquarters", scientificName:"Chenopodium album",
+    aliases:["chenopodium","goosefoot","fat hen","white goosefoot","pigweed"],
+    type:"weed", keywords:["lambsquarters","chenopodium","album","goosefoot","fat hen","white powdery leaves","pigweed","lamb quarters"],
+    harmLevel:"Moderate", description:"Prolific summer annual with diamond-shaped leaves often coated with a white mealy powder. Produces thousands of seeds. Common in gardens, fields, and disturbed areas.",
+    harmNotes:"Highly competitive with vegetables and row crops. One plant can produce 75,000 seeds.",
+    treatments:["roundup","trimec","speedzone","celsius","weedbeater"]
+  },
+  {
+    id:"spurge", commonName:"Spotted Spurge", scientificName:"Euphorbia maculata",
+    aliases:["euphorbia","chamaesyce","prostrate spurge","milk purslane"],
+    type:"weed", keywords:["spurge","euphorbia","maculata","spotted spurge","prostrate","milky sap","red spot leaves","mat weed"],
+    harmLevel:"Moderate", description:"Low-growing summer annual forming flat mats. Leaves have a distinctive red or maroon spot. Exudes milky white sap when broken. Common in lawns, cracks, and bare areas.",
+    harmNotes:"Spreads aggressively in hot weather. Milky sap can irritate skin.",
+    treatments:["speedzone","trimec","celsius","roundup","weedbeater"]
+  },
+  {
+    id:"oxalis", commonName:"Wood Sorrel (Oxalis)", scientificName:"Oxalis stricta",
+    aliases:["oxalis","yellow woodsorrel","sour clover","shamrock weed","false shamrock"],
+    type:"weed", keywords:["oxalis","stricta","wood sorrel","shamrock","heart shaped leaves","yellow flower","sour taste","clover like"],
+    harmLevel:"Low", description:"Perennial or annual weed with clover-like three-part heart-shaped leaves and small yellow flowers. Has a sour taste. Spreads by seed and underground rhizomes.",
+    harmNotes:"Difficult to control due to persistent underground bulbs. Can crowd out desirable groundcovers.",
+    treatments:["speedzone","trimec","celsius","weedbeater","roundup"]
+  },
+  {
+    id:"henbit", commonName:"Henbit", scientificName:"Lamium amplexicaule",
+    aliases:["lamium","dead nettle","henbit dead-nettle","bee nettle"],
+    type:"weed", keywords:["henbit","lamium","amplexicaule","purple flower","square stem","dead nettle","cool season","winter weed"],
+    harmLevel:"Low", description:"Cool-season annual with square stems, rounded toothed leaves, and small pink-purple tubular flowers. Germinates in fall, flowers in early spring. Common in turf and gardens.",
+    harmNotes:"Low competitive threat but can dominate thin turf in early spring.",
+    treatments:["speedzone","trimec","weedbeater","celsius","roundup"]
+  },
+  {
+    id:"pigweed", commonName:"Redroot Pigweed", scientificName:"Amaranthus retroflexus",
+    aliases:["amaranthus","amaranth","pigweed","rough pigweed","redroot"],
+    type:"weed", keywords:["pigweed","amaranthus","retroflexus","amaranth","redroot","summer annual","garden weed","rough stem"],
+    harmLevel:"Moderate", description:"Tall summer annual with rough hairy stems and oval to diamond-shaped leaves. Produces large spiky seed heads. Taproots often reddish. Extremely prolific seed producer.",
+    harmNotes:"Highly competitive with vegetables and crops. Develops herbicide resistance quickly.",
+    treatments:["roundup","trimec","celsius","speedzone","weedbeater"]
+  },
+  {
+    id:"purslane", commonName:"Common Purslane", scientificName:"Portulaca oleracea",
+    aliases:["portulaca","pursley","little hogweed","fatweed"],
+    type:"weed", keywords:["purslane","portulaca","oleracea","succulent weed","thick leaves","fleshy","yellow flower","garden weed","prostrate"],
+    harmLevel:"Moderate", description:"Succulent summer annual with thick fleshy reddish stems and paddle-shaped leaves. Lies flat on the ground. Tolerant of drought and heat. Small yellow flowers open only in sunlight.",
+    harmNotes:"Extremely drought tolerant. Stem fragments left on soil can re-root. Prolific seed producer.",
+    treatments:["roundup","trimec","speedzone","celsius","weedbeater"]
+  },
+  {
+    id:"ground-ivy", commonName:"Ground Ivy", scientificName:"Glechoma hederacea",
+    aliases:["glechoma","creeping charlie","gill-over-the-ground","alehoof","catsfoot"],
+    type:"weed", keywords:["ground ivy","glechoma","hederacea","creeping charlie","gill","round leaves","scalloped","purple flower","aromatic","mint family"],
+    harmLevel:"Moderate", description:"Perennial weed in the mint family with round scalloped leaves, square stems, and small purple flowers. Aromatic when crushed. Spreads aggressively by stolons in shaded, moist areas.",
+    harmNotes:"Difficult to control once established. Thrives in shade where grass is thin.",
+    treatments:["speedzone","trimec","weedbeater","celsius","roundup"]
+  },
+  {
+    id:"dollarweed", commonName:"Dollarweed (Pennywort)", scientificName:"Hydrocotyle umbellata",
+    aliases:["hydrocotyle","pennywort","water pennywort","lawn pennywort"],
+    type:"weed", keywords:["dollarweed","hydrocotyle","umbellata","pennywort","round leaves","wet areas","circular leaf","dollar weed","shiny"],
+    harmLevel:"Moderate", description:"Perennial aquatic or semi-aquatic weed with shiny circular leaves resembling silver dollars. Stem attaches to center of leaf. Thrives in wet, poorly drained areas and irrigated lawns.",
+    harmNotes:"Indicator of overwatering or poor drainage. Can dominate wet turf areas.",
+    treatments:["celsius","speedzone","trimec","dismiss","roundup"]
+  },
+  // ══════════════════════════════
+  //  WEEDS — GRASSY
+  // ══════════════════════════════
+  {
     id:"crabgrass", commonName:"Crabgrass", scientificName:"Digitaria sanguinalis",
-    type:"weed", keywords:["crabgrass","crab grass","grassy weed","summer annual","spreading grass"],
+    aliases:["digitaria","hairy crabgrass","large crabgrass","finger grass"],
+    type:"weed", keywords:["crabgrass","digitaria","sanguinalis","crab grass","hairy crabgrass","grassy weed","summer annual","spreading grass","finger grass"],
     harmLevel:"Moderate", description:"Summer annual grassy weed that germinates in late spring and spreads aggressively by tillering. Light green color, finger-like seed heads. Thrives in thin or stressed turf.",
     harmNotes:"Aggressively crowds out desirable turf in summer. Dies with first frost but leaves bare patches.",
     treatments:["dimension","barricade","drive-xlr8","quinclorac","tenacity"]
   },
   {
     id:"nutsedge", commonName:"Yellow Nutsedge", scientificName:"Cyperus esculentus",
-    type:"weed", keywords:["nutsedge","nut sedge","nutgrass","nut grass","triangular stem","yellow sedge"],
+    aliases:["cyperus","nutgrass","earth almond","chufa"],
+    type:"weed", keywords:["nutsedge","cyperus","esculentus","nut sedge","nutgrass","nut grass","triangular stem","yellow sedge","chufa"],
     harmLevel:"High", description:"Perennial sedge often mistaken for grass. Has a distinctive triangular stem (grasses are round). Yellow-green color, grows faster than turf in summer. Spreads via underground tubers (nutlets).",
     harmNotes:"Very difficult to control. Underground tubers regenerate even after top removal. Spreads rapidly.",
     treatments:["sedgehammer","halosulfuron","dismiss","basagran","certainty"]
   },
   {
-    id:"bindweed", commonName:"Field Bindweed", scientificName:"Convolvulus arvensis",
-    type:"weed", keywords:["bindweed","morning glory","vining weed","white flower","creeping vine"],
-    harmLevel:"Very High", description:"Perennial vining weed with white to pink trumpet-shaped flowers. Deep root system can extend 20+ feet. Twines around and smothers other plants.",
-    harmNotes:"One of the most difficult weeds to control. Extensive root system regrows from fragments.",
-    treatments:["roundup","tordon","milestone","weedbeater","trimec"]
+    id:"purple-nutsedge", commonName:"Purple Nutsedge", scientificName:"Cyperus rotundus",
+    aliases:["cyperus rotundus","purple sedge","coco grass","java grass"],
+    type:"weed", keywords:["purple nutsedge","cyperus rotundus","purple sedge","coco grass","nutgrass","sedge","triangular stem"],
+    harmLevel:"High", description:"Perennial sedge similar to yellow nutsedge but with reddish-purple seed heads. Considered one of the world's worst weeds. Produces chains of underground tubers. Triangular stem distinctive.",
+    harmNotes:"Extraordinarily persistent. Tuber chains spread underground. More aggressive than yellow nutsedge in warm climates.",
+    treatments:["sedgehammer","halosulfuron","dismiss","certainty","roundup"]
   },
   {
-    id:"chickweed", commonName:"Common Chickweed", scientificName:"Stellaria media",
-    type:"weed", keywords:["chickweed","small white flowers","mat forming","cool season","winter annual"],
-    harmLevel:"Low", description:"Cool-season annual weed forming dense mats with small star-shaped white flowers. Thrives in moist, shaded areas. Germinates in fall and winter.",
-    harmNotes:"Competes with cool-season turf and ornamentals. Indicator of fertile, moist soil.",
-    treatments:["speedzone","trimec","weedbeater","roundup","celsius"]
+    id:"goosegrass", commonName:"Goosegrass", scientificName:"Eleusine indica",
+    aliases:["eleusine","silver crabgrass","wiregrass","crowfoot grass"],
+    type:"weed", keywords:["goosegrass","eleusine","indica","silver crabgrass","wiregrass","white center","rosette","flat stem"],
+    harmLevel:"Moderate", description:"Summer annual grassy weed with a distinctive whitish or silver center where stems meet the ground, forming a rosette. Finger-like seed heads. Tolerant of compaction and low mowing.",
+    harmNotes:"Tolerates very low mowing. Germinates later than crabgrass. Common on golf courses and athletic fields.",
+    treatments:["dimension","drive-xlr8","quinclorac","tenacity","roundup"]
   },
   {
-    id:"poison-ivy", commonName:"Poison Ivy", scientificName:"Toxicodendron radicans",
-    type:"weed", keywords:["poison ivy","three leaves","urushiol","itchy","rash","leaves of three"],
-    harmLevel:"Very High", description:"Woody vine or shrub with distinctive 3-leaflet compound leaves. Produces urushiol oil causing severe allergic dermatitis in most people. Found in wooded edges and disturbed areas.",
-    harmNotes:"Hazardous to humans. Wear full PPE including gloves and eye protection before any contact.",
-    treatments:["roundup","brush-b-gon","crossbow","tordon","garlon"]
+    id:"annual-bluegrass", commonName:"Annual Bluegrass (Poa annua)", scientificName:"Poa annua",
+    aliases:["poa annua","poa","annual poa","winter grass"],
+    type:"weed", keywords:["poa annua","poa","annual bluegrass","winter grass","light green","boat shaped tip","seed head","cool season grass weed"],
+    harmLevel:"Moderate", description:"Cool-season annual grassy weed. Light green with boat-shaped leaf tips. Produces prolific seed heads even when mowed low. Thrives in cool, moist conditions of fall and spring.",
+    harmNotes:"Can dominate turf in winter and spring. Dies in summer heat leaving bare patches.",
+    treatments:["barricade","dimension","tenacity","roundup","certainty"]
   },
-  // ── INSECTS ──
+  {
+    id:"bermudagrass-weed", commonName:"Bermudagrass (as weed in cool-season turf)", scientificName:"Cynodon dactylon",
+    aliases:["cynodon","wiregrass","devil's grass","couch grass","scutch grass"],
+    type:"weed", keywords:["bermuda","cynodon","dactylon","wiregrass","bermudagrass","devil grass","couch grass","invasive grass","fine leaf"],
+    harmLevel:"High", description:"Perennial warm-season grass that aggressively invades cool-season turf, ornamental beds, and gardens. Spreads by stolons, rhizomes, and seed. Very drought and heat tolerant.",
+    harmNotes:"Nearly impossible to remove by hand due to extensive rhizome network. Requires repeated herbicide applications.",
+    treatments:["roundup","fusillade","fusilade","ornamec","tenacity"]
+  },
+  // ══════════════════════════════
+  //  WEEDS — WOODY / INVASIVE
+  // ══════════════════════════════
+  {
+    id:"kudzu", commonName:"Kudzu", scientificName:"Pueraria montana var. lobata",
+    aliases:["pueraria","japanese arrowroot","foot-a-night vine","the vine that ate the south"],
+    type:"plant", keywords:["kudzu","pueraria","montana","lobata","vine","invasive","covering trees","fast growing vine","southeast","japanese arrowroot"],
+    harmLevel:"Very High", description:"Highly invasive perennial vine from Asia growing up to 1 foot per day in summer. Smothers trees, shrubs, and structures. Large trifoliate leaves, reddish-purple flowers. Extremely difficult to eradicate.",
+    harmNotes:"Classified as a federal noxious weed. Can kill established trees by blocking sunlight.",
+    treatments:["roundup","tordon","milestone","crossbow","garlon"]
+  },
+  {
+    id:"multiflora-rose", commonName:"Multiflora Rose", scientificName:"Rosa multiflora",
+    aliases:["rosa multiflora","japanese rose","rambler rose","baby rose","many-flowered rose"],
+    type:"plant", keywords:["multiflora rose","rosa multiflora","japanese rose","thorny shrub","white flowers","invasive shrub","dense thicket","rose"],
+    harmLevel:"Very High", description:"Invasive thorny shrub forming dense impenetrable thickets. Produces clusters of small white flowers and red rose hips. Spreads rapidly by birds eating hips. Listed as a noxious weed in many states.",
+    harmNotes:"Displaces native vegetation and creates impenetrable barriers. Very difficult to remove mechanically.",
+    treatments:["crossbow","garlon","roundup","milestone","tordon"]
+  },
+  {
+    id:"japanese-knotweed", commonName:"Japanese Knotweed", scientificName:"Reynoutria japonica",
+    aliases:["reynoutria","fallopia japonica","polygonum cuspidatum","fleeceflower","mexican bamboo"],
+    type:"plant", keywords:["japanese knotweed","reynoutria","fallopia","japonica","polygonum","bamboo-like","hollow stems","heart leaves","invasive","knotweed"],
+    harmLevel:"Very High", description:"Highly invasive perennial plant with hollow bamboo-like stems, heart-shaped leaves, and small white flowers. Rhizomes can penetrate building foundations. One of the world's worst invasive plants.",
+    harmNotes:"Rhizomes extend 10+ feet from plant. Can damage foundations, pavement, and drainage systems. Extremely difficult to eradicate.",
+    treatments:["roundup","tordon","milestone","garlon","crossbow"]
+  },
+  {
+    id:"tree-of-heaven", commonName:"Tree of Heaven", scientificName:"Ailanthus altissima",
+    aliases:["ailanthus","ghetto palm","stinking sumac","varnish tree","chinese sumac"],
+    type:"plant", keywords:["tree of heaven","ailanthus","altissima","ghetto palm","stinking sumac","compound leaves","invasive tree","foul smell"],
+    harmLevel:"Very High", description:"Invasive tree from China with large compound leaves and distinctive foul odor when leaves are crushed. Grows extremely fast — up to 6 feet per year. Produces millions of winged seeds.",
+    harmNotes:"Primary host for spotted lanternfly. Releases allelopathic chemicals inhibiting nearby plant growth.",
+    treatments:["tordon","garlon","roundup","crossbow","milestone"]
+  },
+  // ══════════════════════════════
+  //  INSECTS & ARTHROPODS
+  // ══════════════════════════════
   {
     id:"aphids", commonName:"Aphids", scientificName:"Aphididae spp.",
-    type:"insect", keywords:["aphid","aphids","small soft insects","plant lice","sticky residue","honeydew","cluster","green insects","black insects"],
+    aliases:["plant lice","greenfly","blackfly","ant cows"],
+    type:"insect", keywords:["aphid","aphids","aphididae","plant lice","sticky residue","honeydew","cluster","green insects","black insects","greenfly","blackfly","woolly aphid"],
     harmLevel:"Moderate", description:"Tiny soft-bodied insects that cluster on new growth and undersides of leaves. Feed by sucking plant sap. Many species; colors include green, black, yellow, and brown. Produce sticky honeydew.",
     harmNotes:"Can stunt plant growth and spread viral diseases. Heavy infestations cause leaf curl and distortion.",
     treatments:["malathion","bifenthrin","neem-oil","pyrethrin","imidacloprid","spinosad"]
   },
   {
     id:"grubs", commonName:"White Grubs (Lawn Grubs)", scientificName:"Scarabaeidae larvae",
-    type:"insect", keywords:["grub","grubs","white grub","c-shaped larvae","lawn damage","spongy turf","birds digging","japanese beetle larvae"],
+    aliases:["scarab larvae","june bug larvae","may beetle larvae","masked chafer larvae"],
+    type:"insect", keywords:["grub","grubs","white grub","scarabaeidae","c-shaped larvae","lawn damage","spongy turf","birds digging","june bug","may beetle"],
     harmLevel:"High", description:"C-shaped white larvae of scarab beetles (Japanese beetle, June bug, etc.) living in soil and feeding on grass roots. Turf pulls up like a carpet when grubs are present. Brown patches appear in mid-summer.",
     harmNotes:"Heavy infestations kill large turf areas. Secondary damage from skunks and birds digging for grubs.",
     treatments:["grub-ex","dylox","scotts-grubex","imidacloprid","chlorantraniliprole"]
   },
   {
     id:"chinch-bug", commonName:"Chinch Bug", scientificName:"Blissus leucopterus",
-    type:"insect", keywords:["chinch bug","chinch","st augustine","yellowing lawn","hot dry","turf damage","small black bug"],
+    aliases:["blissus","hairy chinch bug","southern chinch bug"],
+    type:"insect", keywords:["chinch bug","blissus","leucopterus","chinch","st augustine","yellowing lawn","hot dry","turf damage","small black bug"],
     harmLevel:"High", description:"Small black and white bugs that feed on grass by sucking sap and injecting toxic saliva. Most damaging in hot, dry conditions. Damage appears as yellowing then brown irregular patches, especially in sunny areas.",
     harmNotes:"Can destroy large turf areas quickly in summer. St. Augustinegrass is especially susceptible.",
     treatments:["bifenthrin","malathion","pyrethrin","carbaryl","deltamethrin"]
   },
   {
     id:"japanese-beetle", commonName:"Japanese Beetle", scientificName:"Popillia japonica",
-    type:"insect", keywords:["japanese beetle","shiny beetle","metallic green","bronze wings","skeletonized leaves","rose pest"],
+    aliases:["popillia","jb","rose chafer","shimmer beetle"],
+    type:"insect", keywords:["japanese beetle","popillia","japonica","shiny beetle","metallic green","bronze wings","skeletonized leaves","rose pest","june beetle"],
     harmLevel:"High", description:"Metallic green beetle with bronze wing covers, about 1/2 inch long. Adults skeletonize leaves of 300+ plant species. Larvae (white grubs) damage turf roots. Active June through August.",
     harmNotes:"Adults and larvae both cause significant damage. Difficult to control due to high mobility of adults.",
     treatments:["bifenthrin","carbaryl","pyrethrin","neem-oil","imidacloprid","spinosad"]
   },
   {
     id:"spider-mite", commonName:"Spider Mites", scientificName:"Tetranychidae spp.",
-    type:"insect", keywords:["spider mite","mite","fine webbing","stippling","speckled leaves","dusty leaves","tiny spider","hot dry conditions"],
+    aliases:["two-spotted spider mite","tetranychus urticae","red spider mite","webspinning mite"],
+    type:"insect", keywords:["spider mite","tetranychidae","tetranychus","urticae","mite","fine webbing","stippling","speckled leaves","dusty leaves","tiny spider","red mite"],
     harmLevel:"Moderate", description:"Tiny eight-legged mites (not true insects) that feed on plant cells, causing stippled, bronzed foliage. Fine silk webbing on undersides of leaves is a key sign. Populations explode in hot, dry weather.",
     harmNotes:"Can rapidly defoliate plants in hot weather. Some miticides can cause outbreaks by killing natural predators.",
     treatments:["neem-oil","bifenthrin","spiromesifen","bifenazate","abamectin"]
   },
   {
-    id:"fire-ant", commonName:"Fire Ants", scientificName:"Solenopsis invicta",
-    type:"insect", keywords:["fire ant","fire ants","mound","painful sting","red ant","imported fire ant","dirt mound"],
+    id:"fire-ant", commonName:"Red Imported Fire Ant", scientificName:"Solenopsis invicta",
+    aliases:["solenopsis","rifa","fire ant","imported fire ant","red fire ant"],
+    type:"insect", keywords:["fire ant","solenopsis","invicta","rifa","mound","painful sting","red ant","imported fire ant","dirt mound","pustule"],
     harmLevel:"High", description:"Aggressive reddish-brown ants building dome-shaped mounds in open, sunny areas. Sting repeatedly causing painful burning sensation and white pustules. Mounds can reach 18 inches high.",
     harmNotes:"Serious medical threat, especially to the elderly, children, and pets. Can damage electrical equipment.",
     treatments:["amdro","bifenthrin","fipronil","spinosad","pyrethrin"]
   },
   {
     id:"bagworm", commonName:"Bagworms", scientificName:"Thyridopteryx ephemeraeformis",
-    type:"insect", keywords:["bagworm","bag worm","spindle bag","evergreen pest","arborvitae","cedar pest","hanging bags"],
+    aliases:["thyridopteryx","eastern bagworm","evergreen bagworm"],
+    type:"insect", keywords:["bagworm","thyridopteryx","ephemeraeformis","bag worm","spindle bag","evergreen pest","arborvitae","cedar pest","hanging bags","juniper"],
     harmLevel:"High", description:"Caterpillars that construct spindle-shaped bags from plant material and silk. Feed on needles and foliage of arborvitae, juniper, spruce, and other evergreens. Bags remain on plant year-round.",
     harmNotes:"Heavy infestations can kill evergreen trees and shrubs within 1-2 seasons. Hand removal of bags is effective in winter.",
     treatments:["spinosad","bifenthrin","carbaryl","pyrethrin","bt-kurstaki"]
   },
-  // ── DISEASES ──
   {
-    id:"brown-patch", commonName:"Brown Patch (Rhizoctonia)", scientificName:"Rhizoctonia solani",
-    type:"disease", keywords:["brown patch","circular brown","lawn disease","rhizoctonia","smoke ring","tall fescue disease","hot humid"],
+    id:"whitefly", commonName:"Whiteflies", scientificName:"Aleyrodidae spp.",
+    aliases:["aleyrodidae","trialeurodes","bemisia","silverleaf whitefly","sweet potato whitefly"],
+    type:"insect", keywords:["whitefly","aleyrodidae","trialeurodes","bemisia","white fly","tiny white insects","yellowing leaves","sticky honeydew","flying white insects"],
+    harmLevel:"Moderate", description:"Tiny white flying insects found on undersides of leaves. Feeding causes yellowing and wilting. Produce honeydew leading to sooty mold. Multiple generations per season in warm climates.",
+    harmNotes:"Transmit plant viruses. Can cause serious damage on vegetables, ornamentals, and greenhouse crops.",
+    treatments:["imidacloprid","bifenthrin","neem-oil","pyrethrin","spinosad"]
+  },
+  {
+    id:"scale", commonName:"Scale Insects", scientificName:"Coccoidea spp.",
+    aliases:["armored scale","soft scale","cottony scale","cochineal","oyster scale"],
+    type:"insect", keywords:["scale","coccoidea","armored scale","soft scale","bumps on stems","waxy coating","cottony mass","white bumps","bark lice","brown bumps"],
+    harmLevel:"Moderate", description:"Small insects covered by a protective waxy shell attached to bark, stems, and leaves. Sucking feeding causes yellowing, wilting, and dieback. Produce honeydew. Often overlooked until damage is severe.",
+    harmNotes:"Heavy infestations kill branches and can kill entire plants. Sooty mold follows honeydew deposits.",
+    treatments:["imidacloprid","bifenthrin","neem-oil","malathion","pyrethrin"]
+  },
+  {
+    id:"thrips", commonName:"Thrips", scientificName:"Thysanoptera spp.",
+    aliases:["thysanoptera","thunderfly","storm bug","corn louse","physopus"],
+    type:"insect", keywords:["thrips","thysanoptera","thunderfly","silvery streaks","stippled","distorted flowers","tiny insects","onion thrips","flower thrips"],
+    harmLevel:"Moderate", description:"Tiny slender insects that rasp and scrape plant tissue causing silvery or bronze streaking, distorted growth, and damaged flowers. Many species attack a wide range of plants.",
+    harmNotes:"Transmit several serious plant viruses including tomato spotted wilt virus. Hard to detect until damage appears.",
+    treatments:["spinosad","bifenthrin","pyrethrin","neem-oil","imidacloprid"]
+  },
+  {
+    id:"caterpillar", commonName:"Caterpillars / Armyworms", scientificName:"Lepidoptera larvae",
+    aliases:["fall armyworm","true armyworm","sod webworm","cutworm","loopers","spodoptera"],
+    type:"insect", keywords:["caterpillar","armyworm","spodoptera","fall armyworm","sod webworm","cutworm","lawn caterpillar","chewing insects","defoliation","green worm"],
+    harmLevel:"High", description:"Larvae of moths and butterflies that chew leaves, stems, and roots. Fall armyworms can destroy turf overnight. Sod webworms leave ragged turf. Cutworms cut seedlings at soil level.",
+    harmNotes:"Fall armyworm infestations can devastate large turf areas in days during warm months.",
+    treatments:["spinosad","bifenthrin","carbaryl","pyrethrin","bt-kurstaki"]
+  },
+  {
+    id:"spotted-lanternfly", commonName:"Spotted Lanternfly", scientificName:"Lycorma delicatula",
+    aliases:["lycorma","slf","spotted lantern fly","planthopper"],
+    type:"insect", keywords:["spotted lanternfly","lycorma","delicatula","slf","spotted wings","red underwings","tree of heaven","invasive","planthopper","egg mass"],
+    harmLevel:"Very High", description:"Invasive planthopper from Asia with distinctive spotted grey forewings and red underwings. Feeds on 70+ plant species. Heavily uses Tree of Heaven. Produces sticky honeydew causing sooty mold. Spreading rapidly in eastern US.",
+    harmNotes:"Quarantine pest in many states. Report sightings to your state department of agriculture. Destroys fruit crops, hardwood trees, and ornamentals.",
+    treatments:["bifenthrin","imidacloprid","carbaryl","neem-oil","pyrethrin"]
+  },
+  {
+    id:"emerald-ash-borer", commonName:"Emerald Ash Borer", scientificName:"Agrilus planipennis",
+    aliases:["agrilus","eab","ash borer","bronze birch borer"],
+    type:"insect", keywords:["emerald ash borer","agrilus","planipennis","eab","ash tree","metallic green beetle","d-shaped exit holes","serpentine galleries","ash dieback"],
+    harmLevel:"Very High", description:"Invasive metallic green beetle whose larvae tunnel beneath the bark of ash trees, killing them within 2–4 years. Identified by D-shaped exit holes and S-shaped galleries under bark. Has killed hundreds of millions of ash trees.",
+    harmNotes:"Federally regulated quarantine pest. Has devastated ash tree populations across North America. No ash trees are resistant.",
+    treatments:["imidacloprid","emamectin","dinotefuran","azadirachtin","bifenthrin"]
+  },
+  {
+    id:"mealybug", commonName:"Mealybugs", scientificName:"Pseudococcidae spp.",
+    aliases:["pseudococcus","planococcus","cottony masses","woolly aphid","citrus mealybug"],
+    type:"insect", keywords:["mealybug","pseudococcidae","pseudococcus","cottony","white waxy","fuzzy white","white powder","houseplant pest","greenhouse pest"],
+    harmLevel:"Moderate", description:"Soft-bodied insects covered in white waxy powder that look like tiny cotton balls. Found in leaf axils, stem joints, and on roots. Produce honeydew leading to sooty mold.",
+    harmNotes:"Notoriously difficult to control due to waxy coating protecting them from contact pesticides.",
+    treatments:["imidacloprid","neem-oil","pyrethrin","bifenthrin","malathion"]
+  },
+  // ══════════════════════════════
+  //  DISEASES
+  // ══════════════════════════════
+  {
+    id:"brown-patch", commonName:"Brown Patch (Rhizoctonia Blight)", scientificName:"Rhizoctonia solani",
+    aliases:["rhizoctonia","large patch","zoysia patch","blight"],
+    type:"disease", keywords:["brown patch","rhizoctonia","solani","circular brown","lawn disease","smoke ring","tall fescue disease","hot humid","large patch","zoysia"],
     harmLevel:"High", description:"Fungal disease causing circular patches of tan/brown grass with a darker 'smoke ring' border visible in early morning. Most severe on tall fescue and ryegrass during hot, humid nights (above 70°F).",
     harmNotes:"Can destroy large turf areas in days. Favored by excessive nitrogen, poor drainage, and wet foliage.",
     treatments:["azoxystrobin","propiconazole","myclobutanil","thiophanate","chlorothalonil"]
   },
   {
     id:"powdery-mildew", commonName:"Powdery Mildew", scientificName:"Erysiphe spp.",
-    type:"disease", keywords:["powdery mildew","white powder","white coating","fungus","leaves white","dusty white"],
+    aliases:["erysiphe","gourdpowdery mildew","rose powdery mildew","blumeria"],
+    type:"disease", keywords:["powdery mildew","erysiphe","blumeria","white powder","white coating","fungus","leaves white","dusty white","grey coating"],
     harmLevel:"Moderate", description:"Fungal disease appearing as white powdery coating on leaves, stems, and buds. Thrives in warm days and cool nights with low humidity. Affects a wide range of ornamentals, vegetables, and turf.",
     harmNotes:"Weakens plants and reduces yield/aesthetics. Rarely fatal but recurs annually if not managed.",
     treatments:["myclobutanil","propiconazole","neem-oil","potassium-bicarbonate","azoxystrobin"]
   },
-  // ── PLANTS ──
   {
-    id:"kudzu", commonName:"Kudzu", scientificName:"Pueraria montana",
-    type:"plant", keywords:["kudzu","vine","invasive","covering trees","fast growing vine","southeast"],
-    harmLevel:"Very High", description:"Highly invasive perennial vine from Asia growing up to 1 foot per day in summer. Smothers trees, shrubs, and structures. Large leaves, reddish-purple flowers. Extremely difficult to eradicate.",
-    harmNotes:"Classified as a federal noxious weed. Can kill established trees by blocking sunlight.",
-    treatments:["roundup","tordon","milestone","crossbow","garlon"]
+    id:"dollar-spot", commonName:"Dollar Spot", scientificName:"Clarireedia jacksonii",
+    aliases:["clarireedia","sclerotinia homoeocarpa","dollar spot fungus"],
+    type:"disease", keywords:["dollar spot","clarireedia","sclerotinia","homoeocarpa","small brown circles","cobweb mycelium","bleached spots","bentgrass disease","fairway disease"],
+    harmLevel:"Moderate", description:"Fungal disease creating small straw-colored circular spots the size of a silver dollar. White cobweb-like mycelium visible in early morning. Hourglass-shaped lesions on individual blades.",
+    harmNotes:"Very common in low-nitrogen, drought-stressed turf. Spreads by equipment, shoes, and water.",
+    treatments:["propiconazole","myclobutanil","azoxystrobin","thiophanate","chlorothalonil"]
+  },
+  {
+    id:"gray-leaf-spot", commonName:"Gray Leaf Spot", scientificName:"Pyricularia grisea",
+    aliases:["pyricularia","magnaporthe","blast","leaf blast"],
+    type:"disease", keywords:["gray leaf spot","pyricularia","grisea","magnaporthe","grey spots","tan lesions","st augustine","ryegrass disease","hot weather disease"],
+    harmLevel:"High", description:"Fungal disease causing oval to elongated gray to tan lesions with brown borders on grass blades. Most destructive on St. Augustinegrass and perennial ryegrass. Spreads rapidly in hot, wet conditions.",
+    harmNotes:"Can destroy large areas of St. Augustinegrass rapidly. Excessive nitrogen increases susceptibility.",
+    treatments:["azoxystrobin","propiconazole","myclobutanil","chlorothalonil","thiophanate"]
+  },
+  {
+    id:"pythium-blight", commonName:"Pythium Blight", scientificName:"Pythium aphanidermatum",
+    aliases:["pythium","cottony blight","grease spot","damping off"],
+    type:"disease", keywords:["pythium","aphanidermatum","cottony blight","grease spot","oily spots","white mycelium","fast spreading","damping off","seedling death"],
+    harmLevel:"Very High", description:"Water mold causing rapid death of turf in hot, humid conditions. Patches appear greasy and water-soaked, then collapse and turn brown. White cottony mycelium visible in early morning. Can spread across an entire lawn in hours.",
+    harmNotes:"One of the most destructive turfgrass diseases. Can destroy a lawn overnight under favorable conditions.",
+    treatments:["azoxystrobin","chlorothalonil","propiconazole","thiophanate","mefenoxam"]
+  },
+  {
+    id:"fire-blight", commonName:"Fire Blight", scientificName:"Erwinia amylovora",
+    aliases:["erwinia","apple blight","pear blight","bacterial blight"],
+    type:"disease", keywords:["fire blight","erwinia","amylovora","bacterial","shepherd's crook","scorched","apple","pear","crabapple","quince","rosaceae"],
+    harmLevel:"Very High", description:"Bacterial disease of apples, pears, and related plants. Infected shoots look scorched and bend into a characteristic 'shepherd's crook'. Spreads through blossoms and wounds. Can kill entire trees.",
+    harmNotes:"Highly contagious — spread by insects, rain, and pruning tools. Disinfect tools between cuts with bleach solution.",
+    treatments:["copper-hydroxide","streptomycin","copper-sulfate","propiconazole","myclobutanil"]
+  },
+  {
+    id:"anthracnose", commonName:"Anthracnose", scientificName:"Colletotrichum spp.",
+    aliases:["colletotrichum","gloeosporium","acervuli","bird's eye rot"],
+    type:"disease", keywords:["anthracnose","colletotrichum","gloeosporium","dark lesions","sunken spots","fruit rot","turf disease","annual bluegrass anthracnose","acervuli"],
+    harmLevel:"Moderate", description:"Fungal disease causing dark, sunken lesions on leaves, stems, and fruit. On turf it causes yellowing and death of annual bluegrass. On fruits and vegetables it produces circular sunken spots.",
+    harmNotes:"Favored by warm, wet conditions. Spreads quickly in irrigated settings.",
+    treatments:["azoxystrobin","propiconazole","myclobutanil","chlorothalonil","thiophanate"]
   },
 ];
+
+// ── IMPROVED SEARCH ────────────────────────────────────────────────────────────
 
 // ── PRODUCT DATABASE ──────────────────────────────────────────────
 const PRODUCTS = {
@@ -555,17 +824,38 @@ const PRODUCTS = {
 //  SEARCH LOGIC
 // ─────────────────────────────────────────────────────────────────
 function searchPests(query) {
-  const q = query.toLowerCase().trim();
-  if (!q) return [];
-  const scored = PESTS.map(p => {
+  const raw = query.toLowerCase().trim();
+  if (!raw) return [];
+  const words = raw.split(/\s+/).filter(w => w.length > 1);
+  function scoreEntry(p) {
     let score = 0;
-    if (p.commonName.toLowerCase().includes(q)) score += 10;
-    if (p.scientificName.toLowerCase().includes(q)) score += 8;
-    if (p.type.toLowerCase().includes(q)) score += 4;
-    p.keywords.forEach(k => { if (k.includes(q) || q.includes(k)) score += 3; });
-    if (p.description.toLowerCase().includes(q)) score += 1;
-    return { pest: p, score };
-  }).filter(x => x.score > 0).sort((a,b) => b.score - a.score);
+    const cn = p.commonName.toLowerCase();
+    const sn = p.scientificName.toLowerCase();
+    const desc = p.description.toLowerCase();
+    const aliases = (p.aliases || []).map(a => a.toLowerCase());
+    const snParts = sn.split(/[\s.]+/);
+    if (cn === raw) score += 50;
+    if (sn === raw) score += 50;
+    if (cn.includes(raw)) score += 20;
+    if (sn.includes(raw)) score += 18;
+    aliases.forEach(a => { if (a.includes(raw) || raw.includes(a)) score += 15; });
+    words.forEach(w => {
+      if (cn.includes(w)) score += 10;
+      if (sn.includes(w)) score += 9;
+      snParts.forEach(part => { if (part.startsWith(w) || w.startsWith(part)) score += 8; });
+      aliases.forEach(a => { if (a.includes(w)) score += 7; });
+      if (p.type.toLowerCase().includes(w)) score += 4;
+      p.keywords.forEach(k => {
+        const kl = k.toLowerCase();
+        if (kl.includes(w) || w.includes(kl)) score += 3;
+      });
+      if (desc.includes(w)) score += 1;
+    });
+    return score;
+  }
+  const scored = PESTS.map(p => ({ pest: p, score: scoreEntry(p) }))
+    .filter(x => x.score > 0)
+    .sort((a,b) => b.score - a.score);
   return scored.map(x => x.pest);
 }
 

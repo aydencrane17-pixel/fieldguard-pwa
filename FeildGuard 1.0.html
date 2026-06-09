@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FieldGuard IPM — Offline Edition</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet"/>
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json"/>
+  <meta name="theme-color" content="#1C3A2A"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="FieldGuard"/>
+  <link rel="apple-touch-icon" href="icons/icon-192.png"/>
+
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{background:#F0E8DA;font-family:'Inter','Segoe UI',system-ui,sans-serif;font-size:15px}
+    input,textarea,select,button{font-family:inherit}
+    ::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:#ccc;border-radius:3px}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+    .fade{animation:fadeIn .25s ease}
+  </style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ═══════════════════════════════════════════════════════════════════
+//  BUILT-IN DATABASE
+// ═══════════════════════════════════════════════════════════════════
+const PESTS = [
+  // ── WEEDS ──
+  {
+    id:"dandelion", commonName:"Dandelion", scientificName:"Taraxacum officinale",
+    type:"weed", keywords:["dandelion","yellow flower","broadleaf","lawn weed","puffball"],
+    harmLevel:"Low", description:"Common broadleaf perennial weed with bright yellow flowers and distinctive puffball seed heads. Taproot makes it difficult to pull. Found in lawns, gardens, and disturbed areas.",
+    harmNotes:"Competes with turfgrass but not aggressive. Taproots can loosen compacted soil.",
+    treatments:["roundup","speedzone","trimec","weedbeater","tenacity"]
+  },
+  {
+    id:"crabgrass", commonName:"Crabgrass", scientificName:"Digitaria sanguinalis",
+    type:"weed", keywords:["crabgrass","crab grass","grassy weed","summer annual","spreading grass"],
+    harmLevel:"Moderate", description:"Summer annual grassy weed that germinates in late spring and spreads aggressively by tillering. Light green color, finger-like seed heads. Thrives in thin or stressed turf.",
+    harmNotes:"Aggressively crowds out desirable turf in summer. Dies with first frost but leaves bare patches.",
+    treatments:["dimension","barricade","drive-xlr8","quinclorac","tenacity"]
+  },
+  {
+    id:"nutsedge", commonName:"Yellow Nutsedge", scientificName:"Cyperus esculentus",
+    type:"weed", keywords:["nutsedge","nut sedge","nutgrass","nut grass","triangular stem","yellow sedge"],
+    harmLevel:"High", description:"Perennial sedge often mistaken for grass. Has a distinctive triangular stem (grasses are round). Yellow-green color, grows faster than turf in summer. Spreads via underground tubers (nutlets).",
+    harmNotes:"Very difficult to control. Underground tubers regenerate even after top removal. Spreads rapidly.",
+    treatments:["sedgehammer","halosulfuron","dismiss","basagran","certainty"]
+  },
+  {
+    id:"bindweed", commonName:"Field Bindweed", scientificName:"Convolvulus arvensis",
+    type:"weed", keywords:["bindweed","morning glory","vining weed","white flower","creeping vine"],
+    harmLevel:"Very High", description:"Perennial vining weed with white to pink trumpet-shaped flowers. Deep root system can extend 20+ feet. Twines around and smothers other plants.",
+    harmNotes:"One of the most difficult weeds to control. Extensive root system regrows from fragments.",
+    treatments:["roundup","tordon","milestone","weedbeater","trimec"]
+  },
+  {
+    id:"chickweed", commonName:"Common Chickweed", scientificName:"Stellaria media",
+    type:"weed", keywords:["chickweed","small white flowers","mat forming","cool season","winter annual"],
+    harmLevel:"Low", description:"Cool-season annual weed forming dense mats with small star-shaped white flowers. Thrives in moist, shaded areas. Germinates in fall and winter.",
+    harmNotes:"Competes with cool-season turf and ornamentals. Indicator of fertile, moist soil.",
+    treatments:["speedzone","trimec","weedbeater","roundup","celsius"]
+  },
+  {
+    id:"poison-ivy", commonName:"Poison Ivy", scientificName:"Toxicodendron radicans",
+    type:"weed", keywords:["poison ivy","three leaves","urushiol","itchy","rash","leaves of three"],
+    harmLevel:"Very High", description:"Woody vine or shrub with distinctive 3-leaflet compound leaves. Produces urushiol oil causing severe allergic dermatitis in most people. Found in wooded edges and disturbed areas.",
+    harmNotes:"Hazardous to humans. Wear full PPE including gloves and eye protection before any contact.",
+    treatments:["roundup","brush-b-gon","crossbow","tordon","garlon"]
+  },
+  // ── INSECTS ──
+  {
+    id:"aphids", commonName:"Aphids", scientificName:"Aphididae spp.",
+    type:"insect", keywords:["aphid","aphids","small soft insects","plant lice","sticky residue","honeydew","cluster","green insects","black insects"],
+    harmLevel:"Moderate", description:"Tiny soft-bodied insects that cluster on new growth and undersides of leaves. Feed by sucking plant sap. Many species; colors include green, black, yellow, and brown. Produce sticky honeydew.",
+    harmNotes:"Can stunt plant growth and spread viral diseases. Heavy infestations cause leaf curl and distortion.",
+    treatments:["malathion","bifenthrin","neem-oil","pyrethrin","imidacloprid","spinosad"]
+  },
+  {
+    id:"grubs", commonName:"White Grubs (Lawn Grubs)", scientificName:"Scarabaeidae larvae",
+    type:"insect", keywords:["grub","grubs","white grub","c-shaped larvae","lawn damage","spongy turf","birds digging","japanese beetle larvae"],
+    harmLevel:"High", description:"C-shaped white larvae of scarab beetles (Japanese beetle, June bug, etc.) living in soil and feeding on grass roots. Turf pulls up like a carpet when grubs are present. Brown patches appear in mid-summer.",
+    harmNotes:"Heavy infestations kill large turf areas. Secondary damage from skunks and birds digging for grubs.",
+    treatments:["grub-ex","dylox","scotts-grubex","imidacloprid","chlorantraniliprole"]
+  },
+  {
+    id:"chinch-bug", commonName:"Chinch Bug", scientificName:"Blissus leucopterus",
+    type:"insect", keywords:["chinch bug","chinch","st augustine","yellowing lawn","hot dry","turf damage","small black bug"],
+    harmLevel:"High", description:"Small black and white bugs that feed on grass by sucking sap and injecting toxic saliva. Most damaging in hot, dry conditions. Damage appears as yellowing then brown irregular patches, especially in sunny areas.",
+    harmNotes:"Can destroy large turf areas quickly in summer. St. Augustinegrass is especially susceptible.",
+    treatments:["bifenthrin","malathion","pyrethrin","carbaryl","deltamethrin"]
+  },
+  {
+    id:"japanese-beetle", commonName:"Japanese Beetle", scientificName:"Popillia japonica",
+    type:"insect", keywords:["japanese beetle","shiny beetle","metallic green","bronze wings","skeletonized leaves","rose pest"],
+    harmLevel:"High", description:"Metallic green beetle with bronze wing covers, about 1/2 inch long. Adults skeletonize leaves of 300+ plant species. Larvae (white grubs) damage turf roots. Active June through August.",
+    harmNotes:"Adults and larvae both cause significant damage. Difficult to control due to high mobility of adults.",
+    treatments:["bifenthrin","carbaryl","pyrethrin","neem-oil","imidacloprid","spinosad"]
+  },
+  {
+    id:"spider-mite", commonName:"Spider Mites", scientificName:"Tetranychidae spp.",
+    type:"insect", keywords:["spider mite","mite","fine webbing","stippling","speckled leaves","dusty leaves","tiny spider","hot dry conditions"],
+    harmLevel:"Moderate", description:"Tiny eight-legged mites (not true insects) that feed on plant cells, causing stippled, bronzed foliage. Fine silk webbing on undersides of leaves is a key sign. Populations explode in hot, dry weather.",
+    harmNotes:"Can rapidly defoliate plants in hot weather. Some miticides can cause outbreaks by killing natural predators.",
+    treatments:["neem-oil","bifenthrin","spiromesifen","bifenazate","abamectin"]
+  },
+  {
+    id:"fire-ant", commonName:"Fire Ants", scientificName:"Solenopsis invicta",
+    type:"insect", keywords:["fire ant","fire ants","mound","painful sting","red ant","imported fire ant","dirt mound"],
+    harmLevel:"High", description:"Aggressive reddish-brown ants building dome-shaped mounds in open, sunny areas. Sting repeatedly causing painful burning sensation and white pustules. Mounds can reach 18 inches high.",
+    harmNotes:"Serious medical threat, especially to the elderly, children, and pets. Can damage electrical equipment.",
+    treatments:["amdro","bifenthrin","fipronil","spinosad","pyrethrin"]
+  },
+  {
+    id:"bagworm", commonName:"Bagworms", scientificName:"Thyridopteryx ephemeraeformis",
+    type:"insect", keywords:["bagworm","bag worm","spindle bag","evergreen pest","arborvitae","cedar pest","hanging bags"],
+    harmLevel:"High", description:"Caterpillars that construct spindle-shaped bags from plant material and silk. Feed on needles and foliage of arborvitae, juniper, spruce, and other evergreens. Bags remain on plant year-round.",
+    harmNotes:"Heavy infestations can kill evergreen trees and shrubs within 1-2 seasons. Hand removal of bags is effective in winter.",
+    treatments:["spinosad","bifenthrin","carbaryl","pyrethrin","bt-kurstaki"]
+  },
+  // ── DISEASES ──
+  {
+    id:"brown-patch", commonName:"Brown Patch (Rhizoctonia)", scientificName:"Rhizoctonia solani",
+    type:"disease", keywords:["brown patch","circular brown","lawn disease","rhizoctonia","smoke ring","tall fescue disease","hot humid"],
+    harmLevel:"High", description:"Fungal disease causing circular patches of tan/brown grass with a darker 'smoke ring' border visible in early morning. Most severe on tall fescue and ryegrass during hot, humid nights (above 70°F).",
+    harmNotes:"Can destroy large turf areas in days. Favored by excessive nitrogen, poor drainage, and wet foliage.",
+    treatments:["azoxystrobin","propiconazole","myclobutanil","thiophanate","chlorothalonil"]
+  },
+  {
+    id:"powdery-mildew", commonName:"Powdery Mildew", scientificName:"Erysiphe spp.",
+    type:"disease", keywords:["powdery mildew","white powder","white coating","fungus","leaves white","dusty white"],
+    harmLevel:"Moderate", description:"Fungal disease appearing as white powdery coating on leaves, stems, and buds. Thrives in warm days and cool nights with low humidity. Affects a wide range of ornamentals, vegetables, and turf.",
+    harmNotes:"Weakens plants and reduces yield/aesthetics. Rarely fatal but recurs annually if not managed.",
+    treatments:["myclobutanil","propiconazole","neem-oil","potassium-bicarbonate","azoxystrobin"]
+  },
+  // ── PLANTS ──
+  {
+    id:"kudzu", commonName:"Kudzu", scientificName:"Pueraria montana",
+    type:"plant", keywords:["kudzu","vine","invasive","covering trees","fast growing vine","southeast"],
+    harmLevel:"Very High", description:"Highly invasive perennial vine from Asia growing up to 1 foot per day in summer. Smothers trees, shrubs, and structures. Large leaves, reddish-purple flowers. Extremely difficult to eradicate.",
+    harmNotes:"Classified as a federal noxious weed. Can kill established trees by blocking sunlight.",
+    treatments:["roundup","tordon","milestone","crossbow","garlon"]
+  },
+];
+
+// ── PRODUCT DATABASE ──────────────────────────────────────────────
+const PRODUCTS = {
+  "roundup": {
+    productName:"Roundup Pro Concentrate", epaRegNumber:"71995-33",
+    category:"Herbicide", activeIngredients:["Glyphosate 50.2%"],
+    signalWord:"CAUTION", applicationRate:"3–6 fl oz / gallon of water",
+    labelSection:"Directions for Use → Annual Weeds Table, page 6",
+    ppeRequired:["Long-sleeve shirt","Long pants","Chemical-resistant gloves","Protective eyewear"],
+    reEntryInterval:"4 hours", manufacturer:"Bayer",
+    notes:"Non-selective. Will kill any green plant contacted. Do not apply near desirable plants or water bodies."
+  },
+  "speedzone": {
+    productName:"SpeedZone Lawn Weed Killer", epaRegNumber:"228-543",
+    category:"Herbicide", activeIngredients:["2,4-D 12.2%","Mecoprop-p 3.8%","Dicamba 0.85%","Carfentrazone 0.3%"],
+    signalWord:"WARNING", applicationRate:"1.1–1.8 fl oz / 1,000 sq ft",
+    labelSection:"Directions for Use → Turfgrass Application Rate Table, page 4",
+    ppeRequired:["Long-sleeve shirt","Chemical-resistant gloves","Protective eyewear"],
+    reEntryInterval:"24 hours", manufacturer:"PBI Gordon",
+    notes:"Selective broadleaf herbicide. Safe on most turfgrasses. Do not apply to newly seeded areas."
+  },
+  "trimec": {
+    productName:"Trimec Classic Broadleaf Herbicide", epaRegNumber:"2217-543",
+    category:"Herbicide", activeIngredients:["2,4-D 23.41%","Mecoprop 8.53%","Dicamba 2.44%"],
+    signalWord:"CAUTION", applicationRate:"1.5 fl oz / 1,000 sq ft",
+    labelSection:"Directions for Use → Mixing and Application, page 3",
+    ppeRequired:["Long-sleeve shirt","Chemical-resistant gloves"],
+    reEntryInterval:"24 hours", manufacturer:"PBI Gordon",
+    notes:"Selective broadleaf herbicide for lawns. Three-way mix provides broad-spectrum weed control."
+  },
+  "weedbeater": {
+    productName:"Weed-B-Gon MAX Plus Crabgrass Control", epaRegNumber:"239-2461",
+    category:"Herbicide", activeIngredients:["2,4-D 14.33%","Quinclorac 1.78%","Dicamba 0.96%"],
+    signalWord:"CAUTION", applicationRate:"6 fl oz / 1 gallon of water per 400 sq ft",
+    labelSection:"Ready-to-Spray Directions, page 2",
+    ppeRequired:["Chemical-resistant gloves","Protective eyewear"],
+    reEntryInterval:"24 hours", manufacturer:"Ortho",
+    notes:"Controls broadleaf weeds and crabgrass. Do not use on St. Augustine, Dichondra, or Carpetgrass."
+  },
+  "tenacity": {
+    productName:"Tenacity Turf Herbicide", epaRegNumber:"100-1139",
+    category:"Herbicide", activeIngredients:["Mesotrione 4 lb/gal"],
+    signalWord:"CAUTION", applicationRate:"5–8 fl oz / acre (pre or post emergent)",
+    labelSection:"Directions for Use → Application Timing Table, page 5",
+    ppeRequired:["Long-sleeve shirt","Chemical-resistant gloves","Protective eyewear"],
+    reEntryInterval:"12 hours", manufacturer:"Syngenta",
+    notes:"Can be used at seeding. Causes temporary bleaching/whitening of treated weeds — this is normal and desired."
+  },
+  "dimension": {
+    productName:"Dimension 2EW Herbicide", epaRegNumber:"62719-516",
+    category:"Herbicide", activeIngredients:["Dithiopyr 21.4%"],
+    signalWord:"CAUTION", applicationRate:"0.25–0.5 fl oz / 1,000 sq ft",
+    labelSection:"Directions for Use → Turfgrass Pre-Emergent Table, page 4",
+    ppeRequired:["Long-sleeve shirt","Chemical-resistant gloves"],
+    reEntryInterval:"12 hours", manufacturer:"Corteva",
+    notes:"Pre-emergent crabgrass control. Apply before soil temperatures reach 55°F at 2-inch depth."
+  },
+  "barricade": {
+    productName:"Barricade 4FL Herbicide", epaRegNumber:"10404-44",
+    category:"Herbicide", activeIngredients:["Prodiamine 40.7%"],
+    signalWord:"CAUTION", applicationRate:"0.75–1.5 fl oz / 1,000 sq ft",
+    labelSection:"Directions for Use → Annual Grass Control Rates, page 3",
+    ppeRequired:["Long-sleeve shirt","Chemical-resistant gloves","Protective eyewear"],
+    reEntryInterval:"12 hours", manufacturer:"Syngenta",
+    notes:"Long-residual pre-emergent. Do not apply to areas where overseeding is planned within 4 months."
+  },
+  "drive-xlr8": {
+    productName:"Drive XLR8 Herbicide", epaRegNumber:"432-1526",
+    category:"Herbicide", activeIngredients:["Quinclorac 18.37%"],
+    signalWord:"CAUTION", applicationRate:"0.75 fl oz / 1,000 sq ft",
+    labelSection:"Directions for Use → Post-Emergent Crabgrass, page 4",
+    ppeRequired:["Chemical-resistant gloves","Protective eyewear"],
+    reEntryInterval:"4 hours", manufacturer:"BASF",
+    notes:"Post-emergent crabgrass control. Add methylated seed oil (MSO) surfactant for best results."
+  },
+  "quinclorac": {
+    productName:"Quinclorac 75 DF Herbicide", epaRegNumber:"228-367",
+    category:"Herbicide", activeIngredients:["Quinclorac 75%"],
+    signalWord:"CAUTION", applicationRate:"0.33 oz / 1,000 sq ft",
+    labelSection:"Directions for Use → Crabgrass Post-Emergent, page 3",
+    ppeRequired:["Chemical-resistant gloves"],
+    reEntryInterval:"4 hours", manufacturer:"PBI Gordon",
+    notes:"Dry flowable formulation. Must use with a crop oil or nonionic surfactant for crabgrass control."
+  },
+  "sedgehammer": {
+    productName:"Sedgehammer+ Turf Herbicide", epaRegNumber:"81880-1",
+    category:"Herbicide", activeIngredients:["Halosulfuron-methyl 75%"],
+    signalWord:"CAUTION", applicationRate:"1.3 oz / 100 gallons water per acre",
+    labelSection:"Directions for Use → Yellow/Purple Nutsedge, page 3",
+    ppeRequired:["Long-sleeve shirt","Chemical-resistant gloves","Protective eyewear"],
+    reEntryInterval:"12 hours", manufacturer:"Gowan",
+    notes:"Requires 2–4 applications 6–8 weeks apart for nutsedge. Add non-ionic surfactant at 0.25% v/v."
+  },
+  "halosulfuron": {
+    productName:"Halosulfuron 75WDG Herbicide", epaRegNumber:"66222-149",
+    category:"Herbicide", activeIngredients:["Halosulfuron-methyl 75%"],
+    signalWord:"CAUTION", applicationRate:"0.023–0.047 oz / 1,000 sq ft",
+    labelSection:"Directions for Use → Sedge Control Table, page 4",
+    ppeRequired:["Chemical-resistant gloves"],
+    reEntryInterval:"12 hours", manufacturer:"Control Solutions",
+    notes:"Sulfonylurea herbicide. Repeat application in 6–10 weeks for best nutsedge control."
+  },
+  "dismiss": {
+    productName:"Dismiss Turf Herbicide", epaRegNumber:"59639-119",
+    category:"Herbicide", activeIngredients:["Sulfentrazone 40%"],
+    signalWord:"CAUTION", applicationRate:"0.5–2 fl oz / 1,000 sq ft",
+    labelSection:"Directions for Use → Sedge and Kyllinga Table, page 5",
+    ppeRequired:["Long-sleeve shirt","Chemical-resistant gloves","Protective eyewear"],
+    reEntryInterval:"4 hours", manufacturer:"FMC",
+    notes:"Contact and residual activity on nutsedge. Bleaching of treated plants is a normal response."
+  },
+  "tordon": {
+    productName:"Tordon 22K Herbicide", epaRegNumber:"464-289",
+    category:"Herbicide", activeIngredients:["Picloram 22.6%"],
+    signalWord:"CAUTION", applicationRate:"2–4 qt / acre",
+    labelSection:"Directions for Use → Woody Plants and Vines, page 7",
+    ppeRequired:["Long-sleeve shirt","Long pants","Chemical-resistant gloves","Protective eyewear"],
+    reEntryInterval:"12 hours", manufacturer:"Corteva",
+    notes:"RESTRICTED USE PESTICIDE. Requires applicator license. Highly persistent — do not use near desirable trees or water."
+  },
+  "milestone": {
+    productName:"Milestone Specialty Herbicide", epaRegNumber:"62719-519",
+    category:"Herbicide", activeIngredients:["Aminopyralid 40.6%"],
+    signalWord:"CAUTION", applicationRate:"5–7 fl oz / acre",
+    labelSection:"Directions for Use → Invasive and Noxious Weeds Table, page 6",
+    ppeRequired:["Long-sleeve shirt","Chemical-resistant gloves"],
+    reEntryInterval:"Until dry", manufacturer:"Corteva",
+    notes:"Long-residual systemic herbicide. Compost from treated plants can injure susceptible crops."
+  },
+  "crossbow": {
+    productName:"Crossbow Specialty Herbicide", epaRegNumber:"62719-260",
+    category:"Herbicide", activeIngredients:["Triclopyr 34.4%","2,4-D 16.5%"],
+    signalWord:"CAUTION", applicationRate:"1–2 gallons / 100 gallons water",
+    labelSection:"Directions for Use → Brush and Vine Control, page 4",
+    ppeRequired:["Long-sleeve shirt","Chemical-resistant gloves","Protective eyewear"],
+    reEntryInterval:"Until dry", manufacturer:"Corteva",
+    notes:"Selective for woody plants and broadleaf weeds. Safe on most grasses at labeled rates."
+  },
+  "garlon": {
+    productName:"Garlon 4 Ultra Herbicide", epaRegNumber:"62719-527",
+    category:"Herbicide", activeIngredients:["Triclopyr 60.45%"],
+    signalWord:"WARNING", applicationRate:"1–2 qt / 100 gallons water",
+    labelSection:"Directions for Use → Woody Brush Basal Application, page 5",
+    ppeRequired:["Long-sleeve shirt","Long pants","Chemical-resistant gloves","Protective eyewear","Chemical-resistant footwear"],
+    reEntryInterval:"Until dry", manufacturer:"Corteva",
+    notes:"Oil-soluble formulation. Effective for basal bark and cut-stump applications on woody invasives."
+  },
+  "brush-b-gon": {
+    productName:"Ortho MAX Poison Ivy & Tough Brush Killer", epaRegNumber:"239-2516",
+    category:"Herbicide", activeIngredients:["Triclopyr 8%"],
+    signalWord:"CAUTION", applicationRate:"6 fl oz / 1 gallon water",
+    labelSection:"Directions for Use → Mixing Instructions, page 2",
+    ppeRequired:["Chemical-resistant gloves","Protective eyewear","Long sleeves"],
+    reEntryInterval:"24 hours", manufacturer:"Ortho",
+    notes:"Systemic action on woody weeds and vines. Multiple applications may be needed for established plants."
+  },
+  "celsius": {
+    productName:"Celsius WG Herbicide", epaRegNumber:"264-827",
+    category:"Herbicide", activeIngredients:["Thiencarbazone-methyl 0.335%","Iodosulfuron 0.067%","Dicamba 22.3%"],
+    signalWord:"CAUTION", applicationRate:"0.113–0.17 oz / 1,000 sq ft",
+    labelSection:"Directions for Use → Warm-Season Turf Rate Table, page 4",
+    ppeRequired:["Chemical-resistant gloves","Protective eyewear"],
+    reEntryInterval:"12 hours", manufacturer:"Bayer",
+    notes:"Excellent warm-season turf herbicide. Effective on chickweed, clover, and other broadleaf weeds."
+  },
+  "basagran": {
+    productName:"Basagran T/O Herbicide", epaRegNumber:"7969-58",
+    category:"Herbicide", activeIngredients:["Bentazon 87%"],
+    signalWord:"WARNING", applicationRate:"1–2 pt / acre",
+    labelSection:"Directions for Use → Sedge Control, page 5",
+    ppeRequired:["Long-sleeve shirt","Chemical-resistant gloves","Protective eyewear"],
+    reEntryInterval:"48 hours", manufacturer:"BASF",
+    notes:"Contact herbicide for sedges. Repeat application in 7–10 days if needed. Requires sunny conditions for best activity."
+  },
+  "certainty": {
+    productName:"Certainty Turf Herbicide", epaRegNumber:"10404-55",
+    category:"Herbicide", activeIngredients:["Sulfosulfuron 75%"],
+    signalWord:"CAUTION", applicationRate:"1.25 oz / acre",
+    labelSection:"Directions for Use → Nutsedge and Kyllinga, page 4",
+    ppeRequired:["Chemical-resistant gloves"],
+    reEntryInterval:"Until dry", manufacturer:"Syngenta",
+    notes:"Excellent control of yellow and purple nutsedge. Add non-ionic surfactant. Best applied when sedge is actively growing."
+  },
+  // INSECTICIDES
+  "malathion": {
+    productName:"Malathion 57EC Insecticide", epaRegNumber:"1001-78",
+    category:"Insecticide", activeIngredients:["Malathion 57%"],
+    signalWord:"WARNING", applicationRate:"1.5–2 pt / acre; 2 tsp / gallon for spot spray",
+    labelSection:"Directions for Use → Outdoor Ornamental/Garden Table, page 5",
+    ppeRequired:["Long-sleeve shirt","Chemical-resistant gloves","Protective eyewear","Respirator recommended"],
+    reEntryInterval:"24 hours", manufacturer:"Winfield United",
+    notes:"Broad-spectrum organophosphate. Toxic to bees — do not apply to flowering plants. Short residual."
+  },
+  "bifenthrin": {
+    productName:"Talstar P Professional Insecticide", epaRegNumber:"279-3206",
+    category:"Insecticide", activeIngredients:["Bifenthrin 7.9%"],
+    signalWord:"CAUTION", applicationRate:"0.5–1 fl oz / 1,000 sq ft",
+    labelSection:"Directions for Use → Lawn Insect Rate Table, page 6",
+    ppeRequired:["Long-sleeve shirt","Chemical-resistant gloves","Protective eyewear"],
+    reEntryInterval:"Until dry", manufacturer:"FMC",
+    notes:"Long residual pyrethroid. Broad-spectrum control. Do not apply directly to water. Avoid application when bees are active."
+  },
+  "neem-oil": {
+    productName:"Monterey 70% Neem Oil", epaRegNumber:"67702-19-54705",
+    category:"Biological", activeIngredients:["Clarified Hydrophobic Extract of Neem Oil 70%"],
+    signalWord:"CAUTION", applicationRate:"2–4 tsp / gallon of water",
+    labelSection:"Directions for Use → Mixing Instructions, page 2",
+    ppeRequired:["Chemical-resistant gloves","Protective eyewear"],
+    reEntryInterval:"Until dry", manufacturer:"Monterey",
+    notes:"OMRI listed organic option. Apply in early morning or evening to avoid phytotoxicity. Effective on soft-bodied insects and mites."
+  },
+  "pyrethrin": {
+    productName:"Pyganic Crop Protection EC 5.0", epaRegNumber:"1021-1771",
+    category:"Biological", activeIngredients:["Pyrethrins 5%"],
+    signalWord:"CAUTION", applicationRate:"4.5–18 fl oz / acre",
+    labelSection:"Directions for Use → Rate Table by Crop, page 4",
+    ppeRequired:["Chemical-resistant gloves","Protective eyewear"],
+    reEntryInterval:"12 hours", manufacturer:"McLaughlin Gormley King",
+    notes:"OMRI listed. Natural pyrethrin breaks down rapidly in sunlight. Multiple applications may be needed."
+  },
+  "imidacloprid": {
+    productName:"Merit 75 WP Insecticide", epaRegNumber:"264-484",
+    category:"Insecticide", activeIngredients:["Imidacloprid 75%"],
+    signalWord:"CAUTION", applicationRate:"0.46–0.92 oz / 1,000 sq ft",
+    labelSection:"Directions for Use → Grub Control Timing Table, page 5",
+    ppeRequired:["Long-sleeve shirt","Chemical-resistant gloves"],
+    reEntryInterval:"12 hours", manufacturer:"Bayer",
+    notes:"Systemic neonicotinoid. Apply preventively May–July for grub control. Do not apply to flowering plants — toxic to bees."
+  },
+  "spinosad": {
+    productName:"Conserve SC Turf and Ornamental", epaRegNumber:"62719-291",
+    category:"Biological", activeIngredients:["Spinosad 11.6%"],
+    signalWord:"CAUTION", applicationRate:"4–10 fl oz / acre",
+    labelSection:"Directions for Use → Turf and Ornamental Rate Chart, page 4",
+    ppeRequired:["Chemical-resistant gloves","Protective eyewear"],
+    reEntryInterval:"4 hours", manufacturer:"Corteva",
+    notes:"OMRI listed. Derived from soil bacteria. Low bee toxicity when dry. Rotate with other modes of action to prevent resistance."
+  },
+  "chlorantraniliprole": {
+    productName:"Acelepryn Insecticide", epaRegNumber:"352-815",
+    category:"Insecticide", activeIngredients:["Chlorantraniliprole 18.4%"],
+    signalWord:"CAUTION", applicationRate:"0.184–0.46 fl oz / 1,000 sq ft",
+    labelSection:"Directions for Use → Preventive Grub Application, page 4",
+    ppeRequired:["Chemical-resistant gloves"],
+    reEntryInterval:"4 hours", manufacturer:"Syngenta",
+    notes:"Very low mammalian toxicity. Excellent preventive grub control. Apply April–June before egg hatch. Reduced risk to bees."
+  },
+  "grub-ex": {
+    productName:"Scotts GrubEx Season-Long Grub Killer", epaRegNumber:"538-155",
+    category:"Insecticide", activeIngredients:["Chlorantraniliprole 0.08%"],
+    signalWord:"CAUTION", applicationRate:"2.87 lb / 1,000 sq ft",
+    labelSection:"Directions for Use → Application Instructions, page 2",
+    ppeRequired:["Gloves","Wash hands after use"],
+    reEntryInterval:"Until watered-in and dry", manufacturer:"Scotts",
+    notes:"Apply spring through early summer. Must be watered in within 24 hours of application for best results."
+  },
+  "dylox": {
+    productName:"Dylox 6.2 Granular Insecticide", epaRegNumber:"432-1002",
+    category:"Insecticide", activeIngredients:["Trichlorfon 6.2%"],
+    signalWord:"WARNING", applicationRate:"3–4 lb / 1,000 sq ft",
+    labelSection:"Directions for Use → Curative Grub Control, page 3",
+    ppeRequired:["Long-sleeve shirt","Chemical-resistant gloves","Protective eyewear"],
+    reEntryInterval:"24 hours", manufacturer:"Bayer",
+    notes:"Curative grub control — use when grubs are already present and actively feeding. Water in immediately after application."
+  },
+  "scotts-grubex": {
+    productName:"Scotts GrubEx1 Season-Long Grub Killer", epaRegNumber:"538-155",
+    category:"Insecticide", activeIngredients:["Chlorantraniliprole 0.08%"],
+    signalWord:"CAUTION", applicationRate:"2.87 lb / 1,000 sq ft",
+    labelSection:"Directions for Use → Application Rate Table, page 2",
+    ppeRequired:["Gloves"],
+    reEntryInterval:"Until watered-in", manufacturer:"Scotts",
+    notes:"One application provides season-long grub prevention. Best applied April through mid-July."
+  },
+  "carbaryl": {
+    productName:"Sevin SL Carbaryl Insecticide", epaRegNumber:"264-333",
+    category:"Insecticide", activeIngredients:["Carbaryl 43%"],
+    signalWord:"WARNING", applicationRate:"3–6 pt / acre",
+    labelSection:"Directions for Use → Turf and Ornamental Table, page 5",
+    ppeRequired:["Long-sleeve shirt","Chemical-resistant gloves","Protective eyewear","Respirator"],
+    reEntryInterval:"24 hours", manufacturer:"GardenTech",
+    notes:"Broad-spectrum carbamate insecticide. Highly toxic to bees. Do not use near beehives or flowering plants."
+  },
+  "deltamethrin": {
+    productName:"DeltaGard G Granular Insecticide", epaRegNumber:"432-1016",
+    category:"Insecticide", activeIngredients:["Deltamethrin 0.1%"],
+    signalWord:"CAUTION", applicationRate:"2–3 lb / 1,000 sq ft",
+    labelSection:"Directions for Use → Surface Insect Control, page 3",
+    ppeRequired:["Gloves","Protective eyewear"],
+    reEntryInterval:"Until watered-in", manufacturer:"Bayer",
+    notes:"Granular pyrethroid for surface-feeding insects. Water lightly after application to activate."
+  },
+  "amdro": {
+    productName:"Amdro Fire Ant Bait", epaRegNumber:"279-3206",
+    category:"Insecticide", activeIngredients:["Hydramethylnon 0.88%"],
+    signalWord:"CAUTION", applicationRate:"1 oz per mound or 1–1.5 lb / acre broadcast",
+    labelSection:"Directions for Use → Individual Mound Treatment, page 2",
+    ppeRequired:["Gloves"],
+    reEntryInterval:"Until dry", manufacturer:"Central Garden & Pet",
+    notes:"Slow-acting bait. Workers carry bait to queen. Do not disturb mound after application. Best applied in morning or evening when ants are foraging."
+  },
+  "fipronil": {
+    productName:"TopChoice Fire Ant Control", epaRegNumber:"432-1257",
+    category:"Insecticide", activeIngredients:["Fipronil 0.0143%"],
+    signalWord:"CAUTION", applicationRate:"2 lb / 1,000 sq ft",
+    labelSection:"Directions for Use → Fire Ant Broadcast Application, page 3",
+    ppeRequired:["Gloves","Protective eyewear"],
+    reEntryInterval:"Until dry", manufacturer:"Bayer",
+    notes:"One application provides up to 1 year of fire ant control. Apply before rain or water in (1/2 inch). Professional use product."
+  },
+  "bt-kurstaki": {
+    productName:"DiPel DF Dry Flowable Biological Insecticide", epaRegNumber:"73049-39",
+    category:"Biological", activeIngredients:["Bacillus thuringiensis subsp. kurstaki 54%"],
+    signalWord:"CAUTION", applicationRate:"0.5–2 lb / acre",
+    labelSection:"Directions for Use → Lepidoptera Pest Table, page 4",
+    ppeRequired:["Chemical-resistant gloves"],
+    reEntryInterval:"4 hours", manufacturer:"Valent BioSciences",
+    notes:"OMRI listed. Only affects caterpillars. Apply when larvae are small. Breaks down in UV light — reapply after rain."
+  },
+  "spiromesifen": {
+    productName:"Forbid 4F Miticide/Insecticide", epaRegNumber:"264-1032",
+    category:"Insecticide", activeIngredients:["Spiromesifen 45.9%"],
+    signalWord:"CAUTION", applicationRate:"4–8 fl oz / 100 gallons water",
+    labelSection:"Directions for Use → Spider Mite Control, page 3",
+    ppeRequired:["Long-sleeve shirt","Chemical-resistant gloves","Protective eyewear"],
+    reEntryInterval:"12 hours", manufacturer:"Bayer",
+    notes:"Controls all life stages of spider mites. Do not make more than 2 applications per season — resistance risk."
+  },
+  "bifenazate": {
+    productName:"Acramite 50WS Miticide", epaRegNumber:"400-552",
+    category:"Insecticide", activeIngredients:["Bifenazate 50%"],
+    signalWord:"CAUTION", applicationRate:"0.75–1 lb / 100 gallons water",
+    labelSection:"Directions for Use → Spider Mite Application Rate, page 3",
+    ppeRequired:["Chemical-resistant gloves","Protective eyewear"],
+    reEntryInterval:"12 hours", manufacturer:"OHP",
+    notes:"Fast-acting miticide with translaminar activity. One application per crop per season to manage resistance."
+  },
+  "abamectin": {
+    productName:"Avid 0.15EC Miticide/Insecticide", epaRegNumber:"100-796",
+    category:"Insecticide", activeIngredients:["Abamectin 0.15 lb/gal"],
+    signalWord:"WARNING", applicationRate:"4–16 fl oz / 100 gallons water",
+    labelSection:"Directions for Use → Mite and Leafminer Rates, page 4",
+    ppeRequired:["Long-sleeve shirt","Long pants","Chemical-resistant gloves","Protective eyewear","Respirator"],
+    reEntryInterval:"12 hours", manufacturer:"Syngenta",
+    notes:"Highly effective on mites and leafminers. Translaminar activity. Toxic to bees and fish — avoid water bodies."
+  },
+  // FUNGICIDES
+  "azoxystrobin": {
+    productName:"Heritage Fungicide", epaRegNumber:"100-784",
+    category:"Fungicide", activeIngredients:["Azoxystrobin 50%"],
+    signalWord:"CAUTION", applicationRate:"0.2–0.4 oz / 1,000 sq ft",
+    labelSection:"Directions for Use → Turf Disease Control Table, page 5",
+    ppeRequired:["Long-sleeve shirt","Chemical-resistant gloves","Protective eyewear"],
+    reEntryInterval:"Until dry", manufacturer:"Syngenta",
+    notes:"Systemic strobilurin fungicide. Preventive and curative activity. Rotate with other fungicide classes to prevent resistance."
+  },
+  "propiconazole": {
+    productName:"Banner MAXX II Fungicide", epaRegNumber:"100-741",
+    category:"Fungicide", activeIngredients:["Propiconazole 14.3%"],
+    signalWord:"WARNING", applicationRate:"1–4 fl oz / 1,000 sq ft",
+    labelSection:"Directions for Use → Brown Patch / Turf Disease Table, page 4",
+    ppeRequired:["Long-sleeve shirt","Chemical-resistant gloves","Protective eyewear"],
+    reEntryInterval:"Until dry", manufacturer:"Syngenta",
+    notes:"DMI fungicide. Excellent preventive and curative activity on brown patch, dollar spot, and many others."
+  },
+  "myclobutanil": {
+    productName:"Eagle 20EW Specialty Fungicide", epaRegNumber:"62719-463",
+    category:"Fungicide", activeIngredients:["Myclobutanil 19.7%"],
+    signalWord:"CAUTION", applicationRate:"1.2 fl oz / 1,000 sq ft",
+    labelSection:"Directions for Use → Ornamental and Turf Rates, page 4",
+    ppeRequired:["Chemical-resistant gloves","Protective eyewear"],
+    reEntryInterval:"Until dry", manufacturer:"Corteva",
+    notes:"Systemic DMI fungicide. Effective on powdery mildew, rust, and leaf spot diseases."
+  },
+  "chlorothalonil": {
+    productName:"Daconil Ultrex Turf Care Fungicide", epaRegNumber:"50534-188",
+    category:"Fungicide", activeIngredients:["Chlorothalonil 82.5%"],
+    signalWord:"DANGER", applicationRate:"0.87–2.6 oz / 1,000 sq ft",
+    labelSection:"Directions for Use → Disease Rate Table, page 4",
+    ppeRequired:["Full coverage clothing","Chemical-resistant gloves","Protective eyewear","Respirator — required"],
+    reEntryInterval:"12 hours", manufacturer:"Syngenta",
+    notes:"Contact fungicide. Preventive only — no curative activity. Good tank-mix partner with systemic fungicides."
+  },
+  "thiophanate": {
+    productName:"Cleary's 3336 WP Fungicide", epaRegNumber:"400-406",
+    category:"Fungicide", activeIngredients:["Thiophanate-methyl 50%"],
+    signalWord:"CAUTION", applicationRate:"3–4 oz / 1,000 sq ft",
+    labelSection:"Directions for Use → Turf Fungal Disease Section, page 3",
+    ppeRequired:["Long-sleeve shirt","Chemical-resistant gloves"],
+    reEntryInterval:"Until dry", manufacturer:"OHP",
+    notes:"Broad-spectrum benzimidazole fungicide. Systemic activity. Do not use alone — rotate with other MOA classes."
+  },
+  "potassium-bicarbonate": {
+    productName:"Kaligreen Organic Fungicide", epaRegNumber:"67702-2",
+    category:"Biological", activeIngredients:["Potassium Bicarbonate 82%"],
+    signalWord:"CAUTION", applicationRate:"1–2 lb / 100 gallons water",
+    labelSection:"Directions for Use → Mixing and Application, page 2",
+    ppeRequired:["Chemical-resistant gloves"],
+    reEntryInterval:"4 hours", manufacturer:"Toagosei America",
+    notes:"OMRI listed for organic use. Most effective on powdery mildew. Apply before or at first sign of disease."
+  },
+};
+
+// ─────────────────────────────────────────────────────────────────
+//  SEARCH LOGIC
+// ─────────────────────────────────────────────────────────────────
+function searchPests(query) {
+  const q = query.toLowerCase().trim();
+  if (!q) return [];
+  const scored = PESTS.map(p => {
+    let score = 0;
+    if (p.commonName.toLowerCase().includes(q)) score += 10;
+    if (p.scientificName.toLowerCase().includes(q)) score += 8;
+    if (p.type.toLowerCase().includes(q)) score += 4;
+    p.keywords.forEach(k => { if (k.includes(q) || q.includes(k)) score += 3; });
+    if (p.description.toLowerCase().includes(q)) score += 1;
+    return { pest: p, score };
+  }).filter(x => x.score > 0).sort((a,b) => b.score - a.score);
+  return scored.map(x => x.pest);
+}
+
+function getTreatments(pest) {
+  return (pest.treatments || []).map(id => PRODUCTS[id]).filter(Boolean);
+}
+
+function searchProducts(query) {
+  const q = query.toLowerCase().trim();
+  if (!q) return [];
+  return Object.values(PRODUCTS).filter(p =>
+    p.productName.toLowerCase().includes(q) ||
+    p.epaRegNumber.includes(q) ||
+    p.activeIngredients.some(ai => ai.toLowerCase().includes(q)) ||
+    p.category.toLowerCase().includes(q)
+  ).slice(0, 8);
+}
+
+// ─────────────────────────────────────────────────────────────────
+//  RENDER ENGINE (Vanilla JS — no framework needed)
+// ─────────────────────────────────────────────────────────────────
+const C = {
+  forest:"#1C3A2A", forestMid:"#2E5940", forestLt:"#3D7A55",
+  tan:"#D4B896", tanLt:"#F0E8DA", amber:"#E8A020", amberLt:"#FFF3DC",
+  white:"#F7F5F0", gray:"#6B7A6B", grayLt:"#E8EDE8",
+  red:"#C0392B", ink:"#1A1F1A",
+};
+
+const harmColors = {Beneficial:C.forestLt,Low:C.gray,Moderate:C.amber,High:"#D4620A","Very High":C.red};
+const harmIcons  = {Beneficial:"✅",Low:"🟡",Moderate:"🟠",High:"🔴","Very High":"🚨"};
+const catColors  = {Herbicide:"#5B8A2A",Insecticide:"#8A2A2A",Fungicide:"#2A5B8A",Biological:C.forestLt,Mechanical:C.gray,Cultural:C.gray};
+const sigColors  = {CAUTION:C.amber,WARNING:"#E8780A",DANGER:C.red};
+
+let state = {
+  tab: "identify",
+  identifyQuery: "",
+  identifyResults: [],
+  identifySelected: null,
+  treatmentQuery: "",
+  treatmentResults: [],
+  expandedProduct: null,
+  logRecords: JSON.parse(localStorage.getItem("fg_records")||"[]"),
+  logForm: defaultForm(),
+  showLogForm: true,
+  logViewId: null,
+  logSaved: false,
+  productSearch: "",
+  productSearchResults: [],
+};
+
+function defaultForm() {
+  return {
+    date: new Date().toISOString().split("T")[0],
+    site:"", applicator:"", license:"",
+    productName:"", epaRegNumber:"", activeIngredients:"", category:"", manufacturer:"",
+    targetPest:"", acres:"", rateApplied:"", rateUnit:"oz/acre",
+    waterVolume:"", equipment:"", windSpeed:"", temperature:"", notes:""
+  };
+}
+
+function saveRecords() {
+  localStorage.setItem("fg_records", JSON.stringify(state.logRecords));
+}
+
+// ── Render helpers ────────────────────────────────────────────────
+function el(tag, attrs, ...children) {
+  const e = document.createElement(tag);
+  if (attrs) {
+    Object.entries(attrs).forEach(([k,v]) => {
+      if (k === "style" && typeof v === "object") Object.assign(e.style, v);
+      else if (k === "class") e.className = v;
+      else if (k.startsWith("on")) e[k] = v;
+      else e.setAttribute(k, v);
+    });
+  }
+  children.flat(Infinity).forEach(c => {
+    if (c == null) return;
+    e.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+  });
+  return e;
+}
+
+function s(styles) { return styles; }
+
+function card(children, extraStyle={}) {
+  return el("div",{style:s({background:C.white,border:`1px solid ${C.grayLt}`,borderRadius:10,
+    padding:"18px 20px",marginBottom:12,boxShadow:"0 1px 4px rgba(0,0,0,0.06)",...extraStyle})},...children);
+}
+
+function sectionLabel(text) {
+  return el("div",{style:s({fontFamily:"'Courier New',monospace",fontSize:10,fontWeight:700,
+    textTransform:"uppercase",letterSpacing:"2px",color:C.gray,marginBottom:8,
+    paddingBottom:6,borderBottom:`1px solid ${C.grayLt}`})},text);
+}
+
+function badge(label, color=C.forestLt) {
+  return el("span",{style:s({fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:"1px",
+    background:color+"22",color,border:`1px solid ${color}44`,borderRadius:4,
+    padding:"2px 7px",display:"inline-block",marginRight:4,marginBottom:4})},label);
+}
+
+function epaTag(num) {
+  return el("span",{style:s({fontFamily:"'Courier New',monospace",fontSize:11,fontWeight:700,
+    background:C.amberLt,color:C.amber,border:`1px solid ${C.amber}`,borderRadius:4,
+    padding:"2px 7px",letterSpacing:"0.5px",display:"inline-block"})}, "EPA REG. "+num);
+}
+
+function inputEl(value, placeholder, onchange, type="text", extraStyle={}) {
+  const i = el("input",{type,placeholder,value:value||"",
+    style:s({width:"100%",padding:"10px 12px",borderRadius:7,
+      border:`1.5px solid ${C.grayLt}`,fontSize:14,background:C.white,
+      color:C.ink,outline:"none",...extraStyle})});
+  i.addEventListener("input", e => onchange(e.target.value));
+  return i;
+}
+
+function btn(label, onclick, bgColor=C.forest, extraStyle={}) {
+  const b = el("button",{style:s({padding:"10px 16px",background:bgColor,color:C.white,
+    border:"none",borderRadius:8,cursor:"pointer",fontWeight:700,fontSize:14,
+    transition:"opacity .15s",...extraStyle})},label);
+  b.onclick = onclick;
+  return b;
+}
+
+// ── IDENTIFY TAB ──────────────────────────────────────────────────
+function renderIdentify() {
+  const wrap = el("div",{class:"fade"});
+
+  // Search bar
+  const row = el("div",{style:s({display:"flex",gap:8,marginBottom:14})});
+  const inp = inputEl(state.identifyQuery,
+    "Search pest, weed, or disease (e.g. crabgrass, aphids, brown patch)…",
+    v => state.identifyQuery = v);
+  inp.addEventListener("keydown", e => { if(e.key==="Enter") doIdentify(); });
+
+  const searchBtn = btn("🔍 Search", doIdentify, C.forest, {padding:"10px 18px",fontSize:14});
+  row.appendChild(inp); row.appendChild(searchBtn);
+  wrap.appendChild(row);
+
+  // Quick category buttons
+  const cats = el("div",{style:s({display:"flex",flexWrap:"wrap",gap:6,marginBottom:16})});
+  [["🌿 Weeds","weed"],["🪲 Insects","insect"],["🍄 Diseases","disease"],["🌱 Plants","plant"]].forEach(([label,type])=>{
+    const b = el("button",{style:s({padding:"6px 12px",borderRadius:20,fontSize:12,fontWeight:600,
+      cursor:"pointer",background:C.white,color:C.forestMid,border:`1.5px solid ${C.grayLt}`})},label);
+    b.onclick = () => { state.identifyQuery = type; inp.value = type; doIdentify(); };
+    cats.appendChild(b);
+  });
+  wrap.appendChild(cats);
+
+  // Results
+  if (state.identifyResults.length === 0 && state.identifyQuery) {
+    wrap.appendChild(el("p",{style:s({textAlign:"center",color:C.gray,fontSize:13,padding:"20px 0"})},
+      "No matches found. Try different keywords."));
+  }
+
+  state.identifyResults.forEach(pest => {
+    const isSelected = state.identifySelected?.id === pest.id;
+    const hc = harmColors[pest.harmLevel] || C.gray;
+    const c = card([], {borderLeft:`4px solid ${hc}`,cursor:"pointer",
+      background: isSelected ? C.white : C.white});
+
+    c.onclick = () => {
+      state.identifySelected = isSelected ? null : pest;
+      render();
+    };
+
+    const header = el("div",{style:s({display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:8,marginBottom:8})});
+    const nameBlock = el("div",{});
+    nameBlock.appendChild(el("div",{style:s({fontFamily:"Georgia,serif",fontSize:19,fontWeight:700,color:C.forest})},pest.commonName));
+    nameBlock.appendChild(el("div",{style:s({fontFamily:"'Courier New',monospace",fontSize:11,color:C.gray,fontStyle:"italic"})},pest.scientificName));
+    header.appendChild(nameBlock);
+    const badges = el("div",{style:s({display:"flex",flexDirection:"column",alignItems:"flex-end",gap:4})});
+    badges.appendChild(badge(pest.type, C.forestLt));
+    header.appendChild(badges);
+    c.appendChild(header);
+
+    c.appendChild(el("p",{style:s({fontSize:13,color:C.ink,lineHeight:1.6,marginBottom:10})},pest.description));
+
+    const harmBox = el("div",{style:s({background:hc+"18",borderRadius:6,padding:"8px 10px",display:"flex",gap:8,alignItems:"flex-start"})});
+    harmBox.appendChild(el("span",{style:s({fontSize:18})}, harmIcons[pest.harmLevel]||"🟡"));
+    const harmText = el("div",{});
+    harmText.appendChild(el("div",{style:s({fontWeight:700,fontSize:11,color:hc,textTransform:"uppercase",letterSpacing:"0.5px"})},
+      "Harm Level: "+pest.harmLevel));
+    harmText.appendChild(el("div",{style:s({fontSize:12,color:C.ink,marginTop:2})},pest.harmNotes));
+    harmBox.appendChild(harmText);
+    c.appendChild(harmBox);
+
+    if (pest.harmLevel !== "Beneficial") {
+      const treatBtn = btn("View Treatment Options →", (ev) => {
+        ev.stopPropagation();
+        state.treatmentQuery = pest.commonName;
+        state.treatmentResults = getTreatments(pest);
+        state.tab = "treatments";
+        render();
+      }, C.amber, {width:"100%",marginTop:12,fontSize:14});
+      c.appendChild(treatBtn);
+    }
+
+    wrap.appendChild(c);
+  });
+
+  // Tip
+  if (!state.identifyResults.length && !state.identifyQuery) {
+    const tip = el("div",{style:s({textAlign:"center",padding:"30px 20px",color:C.gray})});
+    tip.appendChild(el("div",{style:s({fontSize:40,marginBottom:10})},"🔍"));
+    tip.appendChild(el("div",{style:s({fontWeight:600,fontSize:15,marginBottom:4})},"Search the pest database"));
+    tip.appendChild(el("div",{style:s({fontSize:13,lineHeight:1.6})},
+      "Type any pest, weed, insect, or disease name above, or tap a quick category button."));
+    wrap.appendChild(tip);
+  }
+
+  return wrap;
+}
+
+function doIdentify() {
+  state.identifyResults = searchPests(state.identifyQuery);
+  render();
+}
+
+// ── TREATMENTS TAB ────────────────────────────────────────────────
+function renderTreatments() {
+  const wrap = el("div",{class:"fade"});
+
+  const row = el("div",{style:s({display:"flex",gap:8,marginBottom:14})});
+  const inp = inputEl(state.treatmentQuery,
+    "Enter pest or weed name to find EPA-registered products…",
+    v => state.treatmentQuery = v);
+  inp.addEventListener("keydown", e => { if(e.key==="Enter") doTreatmentSearch(); });
+  row.appendChild(inp);
+  row.appendChild(btn("Search", doTreatmentSearch, C.forest, {padding:"10px 18px"}));
+  wrap.appendChild(row);
+
+  // Also allow direct product search
+  const prow = el("div",{style:s({marginBottom:16})});
+  prow.appendChild(el("div",{style:s({fontFamily:"'Courier New',monospace",fontSize:10,color:C.gray,
+    textTransform:"uppercase",letterSpacing:"1px",marginBottom:6})},"— or search products by name / EPA number —"));
+  const pinp = inputEl(state.productSearch,"Product name or EPA reg. number…", v => {
+    state.productSearch = v;
+    state.productSearchResults = v.length > 1 ? searchProducts(v) : [];
+    renderProductDropdown(pdrop, state.productSearchResults);
+  });
+  prow.appendChild(pinp);
+  const pdrop = el("div",{style:s({marginTop:4})});
+  if (state.productSearchResults.length) renderProductDropdown(pdrop, state.productSearchResults);
+  prow.appendChild(pdrop);
+  wrap.appendChild(prow);
+
+  if (state.treatmentResults.length === 0 && state.treatmentQuery) {
+    wrap.appendChild(el("p",{style:s({textAlign:"center",color:C.gray,fontSize:13,padding:"20px 0"})},
+      "No products found in database for this pest. Try searching from the Identify tab."));
+  }
+
+  state.treatmentResults.forEach((t,i) => {
+    const cc = catColors[t.category]||C.gray;
+    const sc = sigColors[t.signalWord]||C.amber;
+    const isExpanded = state.expandedProduct === i;
+    const c = card([],{borderLeft:`4px solid ${cc}`});
+
+    const header = el("div",{style:s({display:"flex",justifyContent:"space-between",flexWrap:"wrap",gap:8,marginBottom:10})});
+    const nameCol = el("div",{style:s({flex:1})});
+    nameCol.appendChild(el("div",{style:s({fontWeight:700,fontSize:16,color:C.forest})},t.productName));
+    const brow = el("div",{style:s({marginTop:5,display:"flex",gap:6,flexWrap:"wrap"})});
+    brow.appendChild(badge(t.category, cc));
+    brow.appendChild(el("span",{style:s({fontFamily:"'Courier New',monospace",fontSize:10,fontWeight:700,
+      background:sc+"20",color:sc,border:`1px solid ${sc}44`,borderRadius:4,padding:"2px 7px"})},
+      "⚠ "+t.signalWord));
+    nameCol.appendChild(brow);
+    header.appendChild(nameCol);
+    header.appendChild(epaTag(t.epaRegNumber));
+    c.appendChild(header);
+
+    const grid = el("div",{style:s({display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:8})});
+    [[" App. Rate",t.applicationRate],["Re-Entry",t.reEntryInterval||"See label"]].forEach(([l,v])=>{
+      const box = el("div",{style:s({background:C.tanLt,borderRadius:6,padding:"8px 10px"})});
+      box.appendChild(el("div",{style:s({fontFamily:"'Courier New',monospace",fontSize:10,color:C.gray,textTransform:"uppercase",letterSpacing:"1px"})},l));
+      box.appendChild(el("div",{style:s({fontSize:13,fontWeight:600,color:C.ink,marginTop:2})},v));
+      grid.appendChild(box);
+    });
+    c.appendChild(grid);
+
+    const labelBox = el("div",{style:s({background:C.amberLt,borderRadius:6,padding:"8px 10px",marginBottom:8})});
+    labelBox.appendChild(el("div",{style:s({fontFamily:"'Courier New',monospace",fontSize:10,color:C.amber,textTransform:"uppercase",letterSpacing:"1px"})},"📋 Label Reference"));
+    labelBox.appendChild(el("div",{style:s({fontSize:13,color:C.ink,marginTop:2})},t.labelSection));
+    c.appendChild(labelBox);
+
+    const tog = el("button",{style:s({background:"transparent",border:"none",color:C.forestMid,
+      cursor:"pointer",fontSize:13,fontWeight:600,padding:0,marginBottom:isExpanded?10:0})},
+      isExpanded ? "▲ Hide details" : "▼ Show details");
+    tog.onclick = () => { state.expandedProduct = isExpanded ? null : i; render(); };
+    c.appendChild(tog);
+
+    if (isExpanded) {
+      const det = el("div",{style:s({paddingTop:10,borderTop:`1px solid ${C.grayLt}`})});
+      det.appendChild(sectionLabel("Active Ingredients"));
+      const aiRow = el("div",{style:s({display:"flex",flexWrap:"wrap",gap:4,marginBottom:10})});
+      t.activeIngredients.forEach(ai=>{
+        aiRow.appendChild(el("span",{style:s({background:C.grayLt,borderRadius:4,padding:"3px 8px",
+          fontSize:12,fontFamily:"'Courier New',monospace"})},ai));
+      });
+      det.appendChild(aiRow);
+      if (t.ppeRequired?.length) {
+        det.appendChild(sectionLabel("PPE Required"));
+        det.appendChild(el("p",{style:s({fontSize:13,color:C.ink,marginBottom:10})},t.ppeRequired.join(" • ")));
+      }
+      det.appendChild(sectionLabel("Use Notes"));
+      det.appendChild(el("p",{style:s({fontSize:13,color:C.ink,lineHeight:1.6})},t.notes));
+      if (t.manufacturer) {
+        det.appendChild(el("p",{style:s({fontSize:12,color:C.gray,marginTop:8,fontFamily:"'Courier New',monospace"})},
+          "Manufacturer: "+t.manufacturer));
+      }
+      c.appendChild(det);
+    }
+
+    wrap.appendChild(c);
+  });
+
+  if (!state.treatmentResults.length && !state.treatmentQuery) {
+    const tip = el("div",{style:s({textAlign:"center",padding:"30px 20px",color:C.gray})});
+    tip.appendChild(el("div",{style:s({fontSize:40,marginBottom:10})},"🧪"));
+    tip.appendChild(el("div",{style:s({fontWeight:600,fontSize:15,marginBottom:4})},"Search treatments"));
+    tip.appendChild(el("div",{style:s({fontSize:13,lineHeight:1.6})},
+      "Search by pest name, or use the Identify tab and tap \"View Treatment Options\"."));
+    wrap.appendChild(tip);
+  }
+
+  return wrap;
+}
+
+function doTreatmentSearch() {
+  const pests = searchPests(state.treatmentQuery);
+  if (pests.length) {
+    state.treatmentResults = getTreatments(pests[0]);
+  } else {
+    state.treatmentResults = searchProducts(state.treatmentQuery);
+  }
+  render();
+}
+
+function renderProductDropdown(container, products) {
+  container.innerHTML = "";
+  products.forEach(p => {
+    const row = el("div",{style:s({padding:"9px 12px",background:C.white,borderBottom:`1px solid ${C.grayLt}`,
+      cursor:"pointer",display:"flex",justifyContent:"space-between",alignItems:"center"})});
+    row.appendChild(el("span",{style:s({fontSize:13,fontWeight:600,color:C.forest})},p.productName));
+    row.appendChild(epaTag(p.epaRegNumber));
+    row.onmouseover = ()=> row.style.background = C.tanLt;
+    row.onmouseout  = ()=> row.style.background = C.white;
+    row.onclick = () => {
+      state.treatmentResults = [p];
+      state.productSearch = "";
+      state.productSearchResults = [];
+      render();
+    };
+    container.appendChild(row);
+  });
+  if (products.length) {
+    container.style.border = `1px solid ${C.grayLt}`;
+    container.style.borderRadius = "8px";
+    container.style.overflow = "hidden";
+    container.style.marginTop = "4px";
+  }
+}
+
+// ── LOG TAB ───────────────────────────────────────────────────────
+function renderLog() {
+  const wrap = el("div",{class:"fade"});
+  const f = state.logForm;
+
+  // Top bar
+  const topbar = el("div",{style:s({display:"flex",justifyContent:"space-between",
+    alignItems:"center",marginBottom:14,flexWrap:"wrap",gap:8})});
+
+  const newBtn = btn(state.showLogForm?"✕ Cancel":"+ New Record",
+    ()=>{ state.showLogForm=!state.showLogForm; render(); },
+    state.showLogForm?C.red:C.forest, {fontSize:13,padding:"9px 16px"});
+  topbar.appendChild(newBtn);
+
+  const rightBtns = el("div",{style:s({display:"flex",gap:8,alignItems:"center"})});
+  if (state.logSaved) {
+    rightBtns.appendChild(el("span",{style:s({color:C.forestLt,fontWeight:600,fontSize:13})},"✓ Saved!"));
+  }
+  if (state.logRecords.length) {
+    rightBtns.appendChild(btn("⬇ Export CSV", exportCSV, "transparent",
+      {color:C.forestMid,border:`1.5px solid ${C.forestLt}`,padding:"8px 14px",fontSize:13}));
+  }
+  topbar.appendChild(rightBtns);
+  wrap.appendChild(topbar);
+
+  // Form
+  if (state.showLogForm) {
+    const form = card([], {borderTop:`3px solid ${C.forest}`});
+
+    // Helper to create labeled input
+    function labeled(labelText, inputElement) {
+      const w = el("div",{});
+      w.appendChild(el("div",{style:s({fontFamily:"'Courier New',monospace",fontSize:10,color:C.gray,
+        textTransform:"uppercase",letterSpacing:"1px",marginBottom:4})},labelText));
+      w.appendChild(inputElement);
+      return w;
+    }
+
+    function fi(key, ph, type="text") {
+      return inputEl(f[key], ph, v=>{ state.logForm[key]=v; }, type);
+    }
+
+    form.appendChild(sectionLabel("Application Details"));
+    const g1 = el("div",{style:s({display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:12})});
+    g1.appendChild(labeled("Date", fi("date","Date","date")));
+    g1.appendChild(labeled("Applicator Name", fi("applicator","Full name")));
+    g1.appendChild(labeled("License / Cert. #", fi("license","e.g. PA-LCO-12345")));
+    g1.appendChild(labeled("Application Site", fi("site","Address or field name")));
+    form.appendChild(g1);
+
+    form.appendChild(sectionLabel("Product Information"));
+
+    // Product name + autofill
+    const prodRow = el("div",{style:s({display:"flex",gap:8,marginBottom:10})});
+    const prodInp = inputEl(f.productName,"Product name (type to search database)…", v=>{
+      state.logForm.productName = v;
+      // Live product search
+      const results = v.length > 1 ? searchProducts(v) : [];
+      renderLogProductSuggestions(suggestBox, results);
+    });
+    prodRow.appendChild(prodInp);
+
+    const fillBtn = btn("⚡ Fill", ()=>{
+      const results = searchProducts(state.logForm.productName);
+      if(results.length) {
+        const p = results[0];
+        state.logForm.productName = p.productName;
+        state.logForm.epaRegNumber = p.epaRegNumber;
+        state.logForm.activeIngredients = p.activeIngredients.join(", ");
+        state.logForm.category = p.category;
+        state.logForm.manufacturer = p.manufacturer||"";
+        render();
+      }
+    }, C.amber, {padding:"0 14px",fontSize:12,whiteSpace:"nowrap"});
+    prodRow.appendChild(fillBtn);
+    form.appendChild(el("div",{style:s({fontFamily:"'Courier New',monospace",fontSize:10,color:C.gray,
+      textTransform:"uppercase",letterSpacing:"1px",marginBottom:4})},"Product Name"));
+    form.appendChild(prodRow);
+
+    const suggestBox = el("div",{style:s({marginBottom:10})});
+    form.appendChild(suggestBox);
+
+    const g2 = el("div",{style:s({display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:10})});
+    g2.appendChild(labeled("EPA Reg. Number", fi("epaRegNumber","e.g. 62719-516")));
+    g2.appendChild(labeled("Category", fi("category","Herbicide / Insecticide…")));
+    form.appendChild(g2);
+    form.appendChild(labeled("Active Ingredients", fi("activeIngredients","Auto-filled or enter manually")));
+    form.appendChild(el("div",{style:s({marginTop:10})}));
+    form.appendChild(labeled("Manufacturer", fi("manufacturer","Auto-filled or enter manually")));
+    form.appendChild(el("div",{style:s({marginTop:12})}));
+
+    form.appendChild(sectionLabel("Application Metrics"));
+    const g3 = el("div",{style:s({display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:10})});
+    g3.appendChild(labeled("Target Pest / Weed", fi("targetPest","e.g. Crabgrass")));
+    g3.appendChild(labeled("Area (acres)", fi("acres","e.g. 2.5","number")));
+    form.appendChild(g3);
+
+    // Rate row
+    const rateRow = el("div",{style:s({display:"flex",gap:8,marginBottom:10})});
+    const rateInp = inputEl(f.rateApplied,"Rate applied","number=>",v=>state.logForm.rateApplied=v,"number",{flex:1});
+    rateRow.style.display = "flex";
+    const unitSel = el("select",{style:s({padding:"10px 10px",borderRadius:7,border:`1.5px solid ${C.grayLt}`,
+      fontSize:13,background:C.white,color:C.ink,cursor:"pointer"})});
+    ["oz/acre","fl oz/acre","lb/acre","gal/acre","oz/1000sqft","lb/1000sqft","pt/acre","qt/acre"].forEach(u=>{
+      const o = el("option",{value:u},u);
+      if(u===f.rateUnit) o.selected=true;
+      unitSel.appendChild(o);
+    });
+    unitSel.onchange = e => state.logForm.rateUnit = e.target.value;
+    form.appendChild(labeled("Rate Applied", el("div",{style:s({display:"flex",gap:8})},rateInp,unitSel)));
+    form.appendChild(el("div",{style:s({marginTop:10})}));
+
+    const g4 = el("div",{style:s({display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10,marginBottom:10})});
+    g4.appendChild(labeled("Water Vol. (gal)", fi("waterVolume","e.g. 50")));
+    g4.appendChild(labeled("Wind Speed (mph)", fi("windSpeed","e.g. 5")));
+    g4.appendChild(labeled("Temperature (°F)", fi("temperature","e.g. 72")));
+    form.appendChild(g4);
+    form.appendChild(labeled("Equipment Used", fi("equipment","e.g. 25-gal backpack sprayer")));
+
+    const notesArea = el("textarea",{placeholder:"Additional notes, crop stage, weather, etc.",
+      style:s({width:"100%",marginTop:10,minHeight:64,padding:"10px 12px",borderRadius:7,
+        border:`1.5px solid ${C.grayLt}`,fontSize:14,background:C.white,color:C.ink,
+        resize:"vertical",outline:"none"})},f.notes||"");
+    notesArea.oninput = e => state.logForm.notes = e.target.value;
+    form.appendChild(notesArea);
+
+    form.appendChild(btn("💾 Save Application Record", saveRecord, C.forest,
+      {width:"100%",marginTop:14,padding:"12px",fontSize:15}));
+
+    wrap.appendChild(form);
+  }
+
+  // Records list
+  if (!state.logRecords.length && !state.showLogForm) {
+    const empty = el("div",{style:s({textAlign:"center",padding:"40px 20px",color:C.gray})});
+    empty.appendChild(el("div",{style:s({fontSize:40,marginBottom:8})},"📋"));
+    empty.appendChild(el("div",{style:s({fontWeight:600,fontSize:15})},"No records yet"));
+    empty.appendChild(el("div",{style:s({fontSize:13,marginTop:4})},"Tap \"+\" to create your first application record."));
+    wrap.appendChild(empty);
+  }
+
+  state.logRecords.forEach(r => {
+    const isOpen = state.logViewId === r.id;
+    const c = card([],{});
+
+    const top = el("div",{style:s({display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"})});
+    const left = el("div",{style:s({flex:1,cursor:"pointer"})});
+    left.onclick = () => { state.logViewId = isOpen ? null : r.id; render(); };
+    left.appendChild(el("div",{style:s({fontWeight:700,fontSize:15,color:C.forest})},
+      r.productName||"Unnamed Product"));
+    left.appendChild(el("div",{style:s({fontSize:12,color:C.gray,fontFamily:"'Courier New',monospace",marginTop:2})},
+      [r.date, r.site||"No site", r.applicator||"No applicator"].filter(Boolean).join(" · ")));
+
+    const tagRow = el("div",{style:s({marginTop:5,display:"flex",gap:6,flexWrap:"wrap",alignItems:"center"})});
+    if(r.epaRegNumber) tagRow.appendChild(epaTag(r.epaRegNumber));
+    if(r.acres||r.rateApplied) tagRow.appendChild(
+      el("span",{style:s({fontSize:12,color:C.gray})},
+        (r.acres?r.acres+" acres":"")+(r.rateApplied?" @ "+r.rateApplied+" "+r.rateUnit:"")));
+    left.appendChild(tagRow);
+    top.appendChild(left);
+
+    const delBtn = el("button",{style:s({background:"transparent",border:`1px solid ${C.grayLt}`,
+      color:C.gray,borderRadius:6,padding:"4px 10px",cursor:"pointer",fontSize:12,alignSelf:"flex-start"})},
+      "✕");
+    delBtn.onclick = () => {
+      state.logRecords = state.logRecords.filter(x=>x.id!==r.id);
+      if(state.logViewId===r.id) state.logViewId=null;
+      saveRecords(); render();
+    };
+    top.appendChild(delBtn);
+    c.appendChild(top);
+
+    if (isOpen) {
+      const det = el("div",{style:s({marginTop:14,paddingTop:14,borderTop:`1px solid ${C.grayLt}`})});
+      const g = el("div",{style:s({display:"grid",gridTemplateColumns:"1fr 1fr",gap:8})});
+      [
+        ["Category",r.category],["License",r.license],
+        ["Manufacturer",r.manufacturer],["Target Pest",r.targetPest],
+        ["Equipment",r.equipment],
+        ["Water Volume",r.waterVolume?r.waterVolume+" gal":""],
+        ["Wind Speed",r.windSpeed?r.windSpeed+" mph":""],
+        ["Temperature",r.temperature?r.temperature+"°F":""],
+      ].filter(([,v])=>v).forEach(([l,v])=>{
+        const box = el("div",{style:s({background:C.tanLt,borderRadius:6,padding:"7px 10px"})});
+        box.appendChild(el("div",{style:s({fontFamily:"'Courier New',monospace",fontSize:10,
+          color:C.gray,textTransform:"uppercase",letterSpacing:"1px"})},l));
+        box.appendChild(el("div",{style:s({fontSize:13,fontWeight:600,color:C.ink,marginTop:1})},v));
+        g.appendChild(box);
+      });
+      det.appendChild(g);
+      if (r.activeIngredients) {
+        det.appendChild(el("div",{style:s({marginTop:8,background:C.grayLt,borderRadius:6,padding:"8px 10px"})},
+          el("div",{style:s({fontFamily:"'Courier New',monospace",fontSize:10,color:C.gray,
+            textTransform:"uppercase",letterSpacing:"1px"})},"Active Ingredients"),
+          el("div",{style:s({fontSize:13,color:C.ink,marginTop:2})},r.activeIngredients)));
+      }
+      if (r.notes) {
+        det.appendChild(el("div",{style:s({marginTop:8,fontSize:13,color:C.gray,fontStyle:"italic",lineHeight:1.5})},
+          "📝 "+r.notes));
+      }
+      c.appendChild(det);
+    }
+
+    wrap.appendChild(c);
+  });
+
+  return wrap;
+}
+
+function renderLogProductSuggestions(container, products) {
+  container.innerHTML = "";
+  if (!products.length) return;
+  const box = el("div",{style:s({border:`1px solid ${C.grayLt}`,borderRadius:8,overflow:"hidden",marginBottom:4})});
+  products.slice(0,5).forEach(p=>{
+    const row = el("div",{style:s({padding:"8px 12px",background:C.white,cursor:"pointer",
+      display:"flex",justifyContent:"space-between",borderBottom:`1px solid ${C.grayLt}`})});
+    row.appendChild(el("span",{style:s({fontSize:13,color:C.forest})},p.productName));
+    row.appendChild(el("span",{style:s({fontSize:11,fontFamily:"'Courier New',monospace",color:C.amber})},
+      "EPA "+p.epaRegNumber));
+    row.onmouseover=()=>row.style.background=C.tanLt;
+    row.onmouseout=()=>row.style.background=C.white;
+    row.onclick=()=>{
+      state.logForm.productName=p.productName;
+      state.logForm.epaRegNumber=p.epaRegNumber;
+      state.logForm.activeIngredients=p.activeIngredients.join(", ");
+      state.logForm.category=p.category;
+      state.logForm.manufacturer=p.manufacturer||"";
+      render();
+    };
+    box.appendChild(row);
+  });
+  container.appendChild(box);
+}
+
+function saveRecord() {
+  const r = {...state.logForm, id:Date.now()};
+  state.logRecords.unshift(r);
+  saveRecords();
+  state.logForm = defaultForm();
+  state.showLogForm = false;
+  state.logSaved = true;
+  render();
+  setTimeout(()=>{ state.logSaved=false; render(); }, 2500);
+}
+
+function exportCSV() {
+  if(!state.logRecords.length) return;
+  const keys = Object.keys(state.logRecords[0]).filter(k=>k!=="id");
+  const rows = state.logRecords.map(r=>keys.map(k=>`"${(r[k]||"").toString().replace(/"/g,'""')}"`).join(","));
+  const csv = [keys.join(","),...rows].join("\n");
+  const a = document.createElement("a");
+  a.href="data:text/csv;charset=utf-8,"+encodeURIComponent(csv);
+  a.download="spray_log_"+new Date().toISOString().split("T")[0]+".csv";
+  a.click();
+}
+
+// ── MAIN RENDER ───────────────────────────────────────────────────
+function render() {
+  const app = document.getElementById("app");
+  app.innerHTML = "";
+
+  // Header
+  const header = el("div",{style:s({background:C.forest,padding:"14px 20px 12px",
+    boxShadow:"0 2px 8px rgba(0,0,0,0.25)",position:"sticky",top:0,zIndex:50})});
+  const hinner = el("div",{style:s({maxWidth:640,margin:"0 auto",display:"flex",alignItems:"center",gap:12})});
+  hinner.appendChild(el("span",{style:s({fontSize:28})},"🌿"));
+  const htitles = el("div",{});
+  htitles.appendChild(el("div",{style:s({fontFamily:"Georgia,serif",fontSize:20,fontWeight:700,
+    color:C.white,letterSpacing:"-0.3px"})},"FieldGuard IPM"));
+  htitles.appendChild(el("div",{style:s({fontFamily:"'Courier New',monospace",fontSize:10,color:C.tan,
+    letterSpacing:"2px",textTransform:"uppercase"})},"Offline Edition · No API Key Required"));
+  hinner.appendChild(htitles);
+  header.appendChild(hinner);
+  app.appendChild(header);
+
+  // Tabs
+  const tabBar = el("div",{style:s({background:C.forestMid,borderBottom:`2px solid ${C.forestLt}`,
+    position:"sticky",top:"60px",zIndex:40})});
+  const tabInner = el("div",{style:s({maxWidth:640,margin:"0 auto",display:"flex"})});
+  [["identify","🔍 Identify"],["treatments","🧪 Treatments"],["log","📋 App. Log"]].forEach(([id,label])=>{
+    const t = el("button",{style:s({flex:1,padding:"11px 4px",border:"none",cursor:"pointer",
+      background:"transparent",fontWeight:600,fontSize:13,
+      color:state.tab===id?C.amber:C.tan+"99",
+      borderBottom:state.tab===id?`3px solid ${C.amber}`:"3px solid transparent"})},label);
+    t.onclick=()=>{ state.tab=id; render(); };
+    tabInner.appendChild(t);
+  });
+  tabBar.appendChild(tabInner);
+  app.appendChild(tabBar);
+
+  // Body
+  const body = el("div",{style:s({maxWidth:640,margin:"0 auto",padding:"16px 16px 60px"})});
+
+  // Disclaimer
+  const disc = el("div",{style:s({background:C.amberLt,border:`1px solid ${C.amber}55`,borderRadius:7,
+    padding:"8px 12px",marginBottom:14,fontSize:11,color:"#7A5A00",lineHeight:1.5,
+    fontFamily:"'Courier New',monospace"})});
+  disc.textContent = "⚠ Always verify EPA registration numbers and application rates against the current product label before applying. This tool assists recordkeeping — it does not replace label requirements or state licensing obligations.";
+  body.appendChild(disc);
+
+  if (state.tab==="identify")    body.appendChild(renderIdentify());
+  if (state.tab==="treatments")  body.appendChild(renderTreatments());
+  if (state.tab==="log")         body.appendChild(renderLog());
+
+  // Database stats footer
+  const footer = el("div",{style:s({textAlign:"center",padding:"16px 0 0",
+    fontFamily:"'Courier New',monospace",fontSize:10,color:C.gray,letterSpacing:"1px"})});
+  footer.textContent = `DATABASE: ${PESTS.length} pests/weeds/diseases · ${Object.keys(PRODUCTS).length} EPA-registered products`;
+  body.appendChild(footer);
+
+  app.appendChild(body);
+}
+
+render();
+</script>
+
+<!-- ── PWA: Service Worker + Install Prompt ───────────────────── -->
+<div id="install-banner" style="display:none;position:fixed;bottom:0;left:0;right:0;
+  background:#1C3A2A;color:#F7F5F0;padding:14px 16px;z-index:999;
+  display:none;align-items:center;justify-content:space-between;gap:12;
+  box-shadow:0 -2px 12px rgba(0,0,0,0.3);">
+  <div>
+    <div style="font-weight:700;font-size:14px;">📲 Install FieldGuard IPM</div>
+    <div style="font-size:12px;opacity:0.8;margin-top:2px;">Add to home screen for offline access</div>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <button id="install-btn" style="background:#E8A020;color:white;border:none;
+      border-radius:7px;padding:8px 16px;font-weight:700;font-size:13px;cursor:pointer;">
+      Install
+    </button>
+    <button id="install-dismiss" style="background:transparent;color:#D4B896;border:1px solid #3D7A55;
+      border-radius:7px;padding:8px 12px;font-size:13px;cursor:pointer;">
+      Later
+    </button>
+  </div>
+</div>
+
+<script>
+// Service Worker
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(reg => console.log('FieldGuard SW registered:', reg.scope))
+      .catch(err => console.warn('SW registration failed:', err));
+  });
+}
+
+// Install prompt
+let deferredPrompt = null;
+const banner = document.getElementById('install-banner');
+const installBtn = document.getElementById('install-btn');
+const dismissBtn = document.getElementById('install-dismiss');
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  banner.style.display = 'flex';
+});
+
+installBtn && installBtn.addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  banner.style.display = 'none';
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  console.log('Install outcome:', outcome);
+  deferredPrompt = null;
+});
+
+dismissBtn && dismissBtn.addEventListener('click', () => {
+  banner.style.display = 'none';
+});
+
+window.addEventListener('appinstalled', () => {
+  console.log('FieldGuard IPM installed!');
+  banner.style.display = 'none';
+});
+</script>
+</body>
+</html>
