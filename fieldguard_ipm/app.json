@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "FieldGuard IPM",
+    "slug": "fieldguard-ipm",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.fieldguard.ipm.beta",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.fieldguard.ipm.beta",
+      "permissions": [
+        "CAMERA"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": false,
+          "cameraPermission": "FieldGuard uses the camera to document plant, pest, and disease observations.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-sqlite"
+    ]
+  }
+}
